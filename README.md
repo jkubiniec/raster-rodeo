@@ -17,6 +17,14 @@ The SVG contains the original exported print. Each of its 10,000 placements reta
 3. Replay the match or scrub to a particular turn. In **Inspect print**, click a mark to see which agent placed it, which color it sampled and how it rotated and scaled the artwork.
 4. Adjust **Emoji scale** or change paper color. **Export SVG** saves the complete edition, including when replay is paused partway through.
 
+## Print a local video
+
+Choose **Import video** and select a clip your browser can play and seek. The source stays on your device. Use **Source time** to find a frame, then choose **Print this frame**. It becomes the active image for the press, replay, inspection and ordinary SVG export.
+
+For a moving print, choose the current press, team roster, seed, population, paper and scale. Set a segment of one to three seconds and a rate of two or four frames per second, then choose **Export animated SVG**. Sampling starts at the playhead and ends at the clip boundary. Each frame runs its own auction with the same settings. A white frame prints as blank paper. Allow at least two frame samples before the end of the clip.
+
+The downloaded SVG loops when opened in a browser. **Preview animated print** opens it directly and **Save SVG** downloads it again. The file contains the printed frames, their source times, ownership and shared artwork. Audio is omitted. A still-image editor may display only the first frame. Increasing the agent count or frame count increases rendering time and file size. **Cancel render** stops the animation job and preserves the current still proof.
+
 ## How the competition works
 
 The studio samples the image on a grid of up to 768 pixels on its long side. Agents bid for placements across printable areas. When an agent wins, it spends its bid and retires. On a completed 10,000-agent print, the first placement receives 10,000 bids and the last receives one. The auction runs in a Web Worker.
