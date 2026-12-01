@@ -123,6 +123,7 @@ body:has(#mark-mode option[value="teams"]:checked) .classic-copy,
 body:not(:has(#mark-mode option[value="teams"]:checked)) :is(.teams-only, .team-copy) { display: none; }
 #mark-library { display: grid; grid-template-columns: repeat(auto-fill,minmax(86px,1fr)); gap: 6px; }
 .mark-choice { position: relative; padding: 6px 4px; border: 1px solid var(--line); background: var(--mat); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; }
+:is(.mark-choice, #mark-preview, .family-icon) > svg { filter: brightness(0) invert(.94); }
 .mark-choice > svg { display: block; width: 28px; height: 28px; }
 .mark-choice span { overflow-wrap: anywhere; max-width: 100%; font-size: 11px; line-height: 1.15; }
 .mark-choice:hover { border-color: var(--ink); }
@@ -233,7 +234,7 @@ body[data-press-mode="vector"]:has(#ink-black:checked) :is(.shared-art, .proof-a
   .brand p { margin: 10px 0 0 2px; }
   .brand p span { display: block; }
   .rodeo-horse { right: 0; width: 29%; }
-  .file-actions { gap: 5px; }
+  .file-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .file-actions .action { min-height: 34px; font-size: 12px; }
   .section-caption { font-size: 8px; }
   .ink-proof-bar { gap: 4px 8px; }
@@ -254,6 +255,9 @@ body[data-press-mode="vector"]:has(#ink-black:checked) :is(.shared-art, .proof-a
   .proof-title { gap: 4px; }
   .proof-title .family-icon { width: 11px; height: 11px; }
   .proof-description { font-size: 11px; }
+}
+@media (max-width: 390px) {
+  .rodeo-horse { top: auto; bottom: 10px; width: 25%; height: auto; }
 }
 @media (max-width: 380px) {
   .score-head { flex-wrap: wrap; gap: 2px 6px; }
