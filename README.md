@@ -1,58 +1,56 @@
-# Plate Rights
+# Raster Rodeo
 
-Plate Rights is a browser-based printmaking studio by James Kubiniec. Give it an image and a population of agents. Each agent bids for a place on the page, wins once, and leaves one impression. Step back to see the image. Zoom in to inspect the individual marks and the decisions that put them there.
+Raster Rodeo is a browser-based printmaking studio by James Kubiniec. Give it a picture and up to 10,000 agents. Each agent bids for a spot on the page, leaves one mark, and retires. From a distance the marks form a picture. Up close you can inspect the decision behind each one.
 
-## A portrait in 10,000 impressions
+[Open the studio](https://jkubiniec.github.io/raster-rodeo/) · [Source on GitHub](https://github.com/jkubiniec/raster-rodeo) · [Original edition, v1.0.0](https://github.com/jkubiniec/raster-rodeo/tree/v1.0.0)
 
-![A smiling portrait assembled from colorful emoji, with dark clothing and hair against a teal background](examples/10000-agent-emoji-print.png)
+## Gallery
 
-This edition used **10,000 agents and 460 distinct Apple emoji**. The 279% scale lets the marks overlap. Dark clusters build the hair and vest, while pinks, golds and reds describe the face. The agents cast 50,005,000 bids using seed 17 and printed on white paper.
+These replays follow the original auction order. Each holds on the finished print before looping.
 
-The SVG contains the original exported print. Each of its 10,000 placements retains its owner ID, emoji, sampled color, rotation and scale. The 460 glyph drawings travel inside the file as transparent PNGs, so the portrait keeps its appearance on devices with different emoji fonts. This print was saved in export format v7. The studio in this repository also supports selected emoji team matches and exports format v8. [Open the full SVG (16.1 MiB)](examples/10000-agent-emoji-print.svg?raw=1) · [Open the PNG preview](examples/10000-agent-emoji-print.png)
+### A portrait in 10,000 emoji
 
-## Make a print
+![Scattered emoji accumulate on white paper until they form a smiling portrait with dark hair, a vest and a teal background.](examples/portrait-replay.gif)
 
-1. Start with the bundled *Folded spectrum* color study or James Kubiniec’s *Undulant* relief. **Import image** accepts a local picture. The image and matching process stay in your browser.
-2. Choose an agent count and seed. **Run new match** starts the auction. Under **Pick emoji teams**, choose one emoji for a solo proof or several for a competition, then run the new roster. **Clear picks** and **Run full catalog** let agents choose from the whole printable palette.
-3. Replay the match or scrub to a particular turn. In **Inspect print**, click a mark to see which agent placed it, which color it sampled and how it rotated and scaled the artwork.
-4. Adjust **Emoji scale** or change paper color. **Export SVG** saves the complete edition, including when replay is paused partway through.
+**10,000 agents · 460 distinct Apple emoji · 279% scale.** The marks overlap densely enough to build facial features and shadows. On this print the first spot drew 10,000 bids and the last drew one, for 50,005,000 bids in all. The exported SVG keeps every agent’s mark editable as a placement and embeds the glyph images so the portrait travels with its colors intact. [View the still portrait (PNG)](examples/10000-agent-emoji-print.png) · [Download the original print (SVG, 16.1 MiB)](examples/10000-agent-emoji-print.svg?raw=1)
 
-## Print a local video
+### Folded spectrum
 
-Choose **Import video** and select a clip your browser can play and seek. The source stays on your device. Use **Source time** to find a frame, then choose **Print this frame**. It becomes the active image for the press, replay, inspection and ordinary SVG export.
+![Red strawberries, green broccoli and blue butterflies collect into a ribbon that loops over white paper.](examples/folded-spectrum-replay.gif)
 
-For a moving print, choose the current press, team roster, seed, population, paper and scale. Set a segment of one to three seconds and a rate of two or four frames per second, then choose **Export animated SVG**. Sampling starts at the playhead and ends at the clip boundary. Each frame runs its own auction with the same settings. A white frame prints as blank paper. Allow at least two frame samples before the end of the clip.
+**3,000 agents · three emoji teams · 115% scale.** Each team can print only its own emoji. The strawberry, broccoli and butterfly agents bid most strongly where their colors fit the ribbon. The smaller scale leaves enough paper showing to pick out individual marks.
 
-The downloaded SVG loops when opened in a browser. **Preview animated print** opens it directly and **Save SVG** downloads it again. The file contains the printed frames, their source times, ownership and shared artwork. Audio is omitted. A still-image editor may display only the first frame. Increasing the agent count or frame count increases rendering time and file size. **Cancel render** stops the animation job and preserves the current still proof.
+### Undulant
 
-## How the competition works
+![Cyan, gold and magenta silhouettes build a rippling relief on black paper, with brighter colors appearing where shapes overlap.](examples/undulant-replay.gif)
 
-The studio samples the image on a grid of up to 768 pixels on its long side. Agents bid for placements across printable areas. When an agent wins, it spends its bid and retires. On a completed 10,000-agent print, the first placement receives 10,000 bids and the last receives one. The auction runs in a Web Worker.
+**3,000 agents · three vector teams · 170% scale.** Swallows, oak leaves and hares redraw a side view of Kubiniec’s *Undulant* relief. Each team prints in a single ink. Screen blending between the team layers makes their intersections brighter.
 
-A **full-catalog match** uses three strategies called Highlights, Midtones and Shadows. For each winning placement, the press compares nearby source colors with the artwork in OKLab color space. The choice and pose depend on local color, nearby edges, ink coverage and the agent’s seeded preferences.
+## Make a print or a clip
 
-In an **emoji team match**, each selected emoji fields its own agents. Teams bid more strongly where their artwork matches the source color. Placement points reward local contrast, proximity to teammates and the color match. Each winning agent prints its team’s chosen emoji.
+1. Open the studio and choose *Folded spectrum*, *Undulant* or an image from your device. Set the number of agents and a seed.
+2. In **Emoji raster**, run the full catalog for automatic color matching. To give each team a specific mark, use **Pick emoji teams**, select two or more, then **Run team match**. One pick makes a solo proof. **Vector screens** lets you use Dot, Hatch, Stair, the built-in shapes or your own SVG mark.
+3. Run the match and scrub through its turns. In **Inspect print**, select a mark to see which agent won. For emoji, the inspector also shows the source color, rotation and scale. **Export SVG** saves the complete still print, even halfway through a replay.
+4. For a moving print, choose **Import video**, set the playhead to your starting frame and choose a **1–3 second** clip at **2 or 4 frames per second**. **Export animated SVG** renders a silent, standalone animation.
 
-All 3,972 Unicode Emoji 18.0 entries are searchable. Devices with Apple Color Emoji print from the glyphs their installed font supports. Other entries have labeled reference previews. On devices without that font, agents use the bundled Twemoji and Noto vector artwork. Repeating a print with the same image, settings, seed and available artwork reproduces its choices. [Artwork credits and licenses](dist/assets/emoji/NOTICE.txt) · [Unicode Emoji 18.0 data](https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt)
+Images, videos and bidding stay in your browser. The auction runs in a Web Worker. A still print is repeatable with the same input, seed, settings and available artwork.
 
-## Vector screens and Scriptographer
+## Drawing tools and artwork
 
-**Vector screens** offers Dot, Hatch, Stair and Object Raster, plus a team mode for competing clip-art shapes. Import an SVG to use your own mark. The importer supports solid fills and strokes, transformed groups, compound holes, simple Illustrator classes and local symbol references.
+Object Raster takes its cue from Jürg Lehni’s 2006 Scriptographer tool for Adobe Illustrator. It repeated an artist’s own shape across an image, varying its size with the local grayscale. Raster Rodeo brings that technique to the browser, where imported shapes can also compete for the same page. [Lehni’s original Object Raster](https://scriptographer.org/scripts/raster-scripts/object-raster/)
 
-Object Raster takes its cue from Jürg Lehni’s 2006 Scriptographer drawing tool, which scaled an artist’s object according to local grayscale. Here that idea runs in the browser and produces a standalone SVG. The vector press includes solo proofs, overlapping team inks and monochrome proofs. [Lehni’s original Object Raster](https://scriptographer.org/scripts/raster-scripts/object-raster/)
+The catalog covers all 3,972 Unicode Emoji 18.0 entries. On devices with Apple Color Emoji, the press prints the glyphs supported by the installed font and labels other entries as reference previews. Other devices use bundled Twemoji and Noto Emoji vector art. Twemoji artwork is licensed under CC BY 4.0 and Noto Emoji artwork under Apache 2.0. [Artwork credits and licenses](dist/assets/emoji/NOTICE.txt) · [Unicode Emoji 18.0 data](https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt)
 
 ## Run locally
 
-From the repository root, serve the static site with Python 3.
+From the repository root, serve the static app with Python 3, then open the [local studio](http://localhost:8000).
 
 ```sh
 python3 -m http.server 8000 --directory dist
 ```
 
-Open [the studio on localhost](http://localhost:8000). To verify the auction, ownership, glyph matching, scoring and vector generation, run the tests with Node.js.
+Run the test suite with Node.js.
 
 ```sh
 node --test tests/*.test.cjs
 ```
-
-The application and bundled catalog are in [dist](dist). The [catalog builder](scripts/build-emoji-catalog.py) regenerates the fallback artwork and measured palette from pinned sources. For a hosted edition, enable GitHub Actions as the Pages source and run the included [Publish Plate Rights workflow](.github/workflows/pages.yml).

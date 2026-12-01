@@ -1,6 +1,11 @@
-name: Publish Plate Rights
+name: Publish Raster Rodeo
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "dist/**"
+      - ".github/workflows/pages.yml"
 
 permissions:
   contents: read

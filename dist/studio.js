@@ -586,7 +586,7 @@
       : {objectRaster:{mode:match.mode,marks:match.marks.map(m=>m.name),scale:match.markScale,
         shapeOverlap:match.tileOverlap,includeScreens:match.includeScreens}};
     const metadata=svgNode('metadata');
-    metadata.textContent=JSON.stringify({studio:'Plate Rights',version:8,image:match.name,seed:match.seed,print,
+    metadata.textContent=JSON.stringify({studio:'Raster Rodeo',version:8,image:match.name,seed:match.seed,print,
       ownership:'one-vector-per-agent',...details,teams:match.roster.map((team,i)=>({name:team.name,
         ...(team.emojiId?{emojiId:team.emojiId}:{}),
         ...(emoji?{}:{ink:inkAssignments.get(inkKey(team))}),
@@ -611,7 +611,7 @@
     const url = URL.createObjectURL(blob);
     const stem = match.name.replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,90) || 'print';
     const link = document.createElement('a');
-    link.href=url; link.download=stem+'-plate-rights-'+match.seed+'-'+(match.emojiTeams?'emoji-teams':emoji?'emoji':print.proof+'-ink')+'.svg';
+    link.href=url; link.download=stem+'-raster-rodeo-'+match.seed+'-'+(match.emojiTeams?'emoji-teams':emoji?'emoji':print.proof+'-ink')+'.svg';
     document.body.append(link); link.click(); link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
