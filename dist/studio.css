@@ -302,3 +302,11 @@ body[data-press-mode="emoji"] .plate-tuning { grid-template-columns: minmax(0, 1
   .catalog-filters { grid-template-columns: minmax(0, 1fr); }
   .catalog-pages { justify-content: space-between; }
 }
+
+#video-tools { grid-column: 1 / -1; margin: 12px 0; padding: 12px 0; border-block: 1px solid var(--line); min-width: 0; }
+#video-preview { display: block; width: 100%; height: 9rem; object-fit: contain; background: var(--mat); margin: 8px 0; }
+#video-time { width: 100%; display: block; margin: 0; height: 30px; accent-color: var(--accent); }
+.video-settings { margin: 12px 0 5px; }
+.video-help, #video-status, #video-result { font-size: 12px; line-height: 1.4; color: var(--muted); overflow-wrap:anywhere; }
+.video-buttons { display:flex; gap:7px; flex-wrap:wrap; margin: 7px 0; }
+#video-result { margin-top: 4px; }

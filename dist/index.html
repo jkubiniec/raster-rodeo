@@ -12,6 +12,7 @@
   <script src="ink.js" defer></script>
   <script src="apple-emoji.js" defer></script>
   <script src="emoji-library.js" defer></script>
+  <script src="video-print.js" defer></script>
   <script src="studio.js" defer></script>
 </head>
 <body data-press-mode="emoji">
@@ -33,6 +34,10 @@
       <label class="action import-action">
         Import image
         <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp">
+      </label>
+      <label class="action import-action">
+        Import video
+        <input id="video-file" type="file" accept="video/*">
       </label>
       <button class="action export-action" id="export-svg" type="button">Export SVG</button>
     </div>
@@ -109,10 +114,29 @@
             <select id="sample-source">
               <option value="color" selected>Folded spectrum</option>
               <option value="undulant">Undulant · relief study</option>
+              <option value="video" hidden disabled>Video frame</option>
               <option value="imported" hidden disabled>Imported image</option>
             </select>
           </label>
         </div>
+        <section id="video-tools" aria-labelledby="video-heading" hidden>
+          <h3 id="video-heading">Video source</h3>
+          <video id="video-preview" muted playsinline preload="auto" aria-label="Selected source frame"></video>
+          <div class="scale-label"><label for="video-time">Source time</label><output id="video-time-value" for="video-time">0.00 s</output></div>
+          <input type="range" id="video-time" min="0" max="0" value="0" step="0.01">
+          <button id="print-video-frame" class="inspect-action" type="button" disabled>Print this frame</button>
+          <div class="setting-inputs video-settings">
+            <label for="video-duration">Segment length<select id="video-duration"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label>
+            <label for="video-fps">Frame rate<select id="video-fps"><option value="2">2 fps</option><option value="4" selected>4 fps</option></select></label>
+          </div>
+          <p class="video-help">The animation starts at the playhead and uses the current press settings.</p>
+          <div class="video-buttons">
+            <button type="button" class="inspect-action" id="export-video-print" disabled>Export animated SVG</button>
+            <button type="button" class="inspect-action" id="cancel-video-print" hidden>Cancel render</button>
+          </div>
+          <p id="video-status" role="status"></p>
+          <div id="video-result" hidden><a id="video-animation-preview" target="_blank" rel="noopener">Preview animated print</a> · <a id="download-video-print" download>Save SVG</a></div>
+        </section>
         <div class="desk-marks"><span class="field-label">Artwork</span><a class="proof-watch emoji-only" href="#emoji-heading">Pick emoji teams</a><a class="proof-watch vector-only" href="#mark-heading">Choose shapes</a></div>
         <div class="settings">
           <div class="setting-inputs">
