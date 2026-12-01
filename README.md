@@ -30,7 +30,7 @@ These replays follow the original auction order. Each holds on the finished prin
 
 1. Open the studio and choose *Folded spectrum*, *Undulant* or an image from your device. Set the number of agents and a seed.
 2. In **Emoji raster**, run the full catalog for automatic color matching. To give each team a specific mark, use **Pick emoji teams**, select two or more, then **Run team match**. One pick makes a solo proof. **Vector screens** lets you use Dot, Hatch, Stair, the built-in shapes or your own SVG mark.
-3. Run the match and scrub through its turns. In **Inspect print**, select a mark to see which agent won. For emoji, the inspector also shows the source color, rotation and scale. **Export SVG** saves the complete still print, even halfway through a replay.
+3. Run the match and scrub through its turns. In **Inspect print**, select a mark to see which agent won. For emoji, the inspector also shows the source color, rotation and scale. **Export PNG** saves a lossless image at 2,048 pixels on the long edge. **Export SVG** keeps the individual placements editable. Both save the complete still print, even halfway through a replay.
 4. For a moving print, choose **Import video**, set the playhead to your starting frame and choose a **1–3 second** clip at **2 or 4 frames per second**. **Export animated SVG** renders a silent, standalone animation.
 
 Images, videos and bidding stay in your browser. The auction runs in a Web Worker. A still print is repeatable with the same input, seed, settings and available artwork.

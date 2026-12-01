@@ -12,7 +12,8 @@
   const progress = el('progress');
   const play = el('play-match');
   const run = el('run-match');
-  const save = el('export-svg');
+  const save = el('export-svg'), savePng = el('export-png');
+  let encodingPng = false;
   const dialog = el('proof-dialog');
   const strategies = [{name:'Highlights'}, {name:'Midtones'}, {name:'Shadows'}];
   let emojiDraft = [], submittedEmoji = [];
@@ -155,6 +156,7 @@
     play.disabled = !current || busy || !match.moves.length;
     progress.disabled = play.disabled;
     save.disabled = !current || busy;
+    savePng.disabled = save.disabled || encodingPng;
     el('inspect-shared').disabled = !current || busy;
     for (const button of el('solo-grid').children) button.disabled = !current || busy;
     el('shared-print').setAttribute('aria-busy', String(busy));
@@ -570,8 +572,7 @@
     }
     sheet.removeAttribute('fill');
   }
-  function download() {
-    if (!match) return;
+  function completePrint(longEdge) {
     const sheet = match.shared.cloneNode(true);
     sheet.querySelectorAll('[data-vector][display]').forEach(g=>g.removeAttribute('display'));
     const emoji=match.press==='emoji';
@@ -606,14 +607,66 @@
         if (node.localName==='image') node.removeAttribute('href');
       }
     }
+    const box=sheet.viewBox.baseVal;
+    const scale=longEdge ? longEdge/Math.max(box.width,box.height) : 1;
+    const width=Math.max(1,Math.round(box.width*scale)), height=Math.max(1,Math.round(box.height*scale));
+    if (longEdge) {
+      // Give the SVG decoder the final pixel dimensions, including its vector paths.
+      sheet.setAttribute('width',width); sheet.setAttribute('height',height);
+    }
     const text = '<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(sheet);
-    const blob = new Blob([text], {type:'image/svg+xml;charset=utf-8'});
-    const url = URL.createObjectURL(blob);
-    const stem = match.name.replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,90) || 'print';
-    const link = document.createElement('a');
-    link.href=url; link.download=stem+'-raster-rodeo-'+match.seed+'-'+(match.emojiTeams?'emoji-teams':emoji?'emoji':print.proof+'-ink')+'.svg';
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    const blob=new Blob([text],{type:'image/svg+xml;charset=utf-8'});
+    const stem=match.name.replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,90) || 'print';
+    const basename=stem+'-raster-rodeo-'+match.seed+'-'+(match.emojiTeams?'emoji-teams':emoji?'emoji':print.proof+'-ink');
+    return {blob,basename,width,height,paper:print.paper};
+  }
+  function saveBlob(blob,name) {
+    const url=URL.createObjectURL(blob);
+    try {
+      const link=document.createElement('a');
+      link.href=url; link.download=name;
+      document.body.append(link);
+      try { link.click(); } finally { link.remove(); }
+    } finally { setTimeout(()=>URL.revokeObjectURL(url),30000); }
+  }
+  function download() {
+    if (!match || save.disabled) return;
+    try {
+      const {blob,basename}=completePrint();
+      saveBlob(blob,basename+'.svg');
+    } catch { say('The SVG could not be exported. Try exporting the print again.'); }
+  }
+  async function downloadPng() {
+    if (!match || savePng.disabled) return;
+    encodingPng=true; controls();
+    savePng.textContent='Exporting PNG…'; savePng.setAttribute('aria-busy','true');
+    const status=el('export-status');
+    status.textContent='Preparing the complete PNG print.';
+    let url;
+    try {
+      const {blob,basename,width,height,paper}=completePrint(2048);
+      const image=new Image();
+      url=URL.createObjectURL(blob); image.src=url;
+      await image.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=width; canvas.height=height;
+      const ctx=canvas.getContext('2d',{alpha:false});
+      if (!ctx) throw Error('Canvas unavailable');
+      // Rounded aspect ratios can leave a fractional pixel outside the SVG paper.
+      ctx.fillStyle=paper; ctx.fillRect(0,0,width,height);
+      ctx.drawImage(image,0,0,width,height);
+      const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if (!png) throw Error('PNG encoding failed');
+      saveBlob(png,basename+'.png');
+      status.textContent='Exported a '+width+' by '+height+' pixel PNG.';
+    } catch {
+      const message='The PNG could not be exported. Try the PNG again or save the SVG.';
+      status.textContent=message; say(message);
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      encodingPng=false;
+      savePng.textContent='Export PNG'; savePng.removeAttribute('aria-busy'); controls();
+    }
   }
   el('sample-source').addEventListener('change',e=>readImage(null,e.target.value));
   el('emoji-paper').addEventListener('change',event=>{
@@ -675,6 +728,7 @@
     if (source && !worker) say('Run a new match to use these settings.');
   }));
   save.addEventListener('click',download);
+  savePng.addEventListener('click',downloadPng);
   for (const radio of document.querySelectorAll('[name="ink-proof"]')) radio.addEventListener('change',()=>{ videoPress?.cancel(); updateInks(); });
   progress.addEventListener('input',()=>{setPosition(Number(progress.value));stop();});
   play.addEventListener('click',()=>{ if(clock) stop(); else startPlayback(); });

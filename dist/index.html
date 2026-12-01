@@ -42,7 +42,9 @@
         Import video
         <input id="video-file" type="file" accept="video/*">
       </label>
-      <button class="action export-action" id="export-svg" type="button">Export SVG</button>
+      <button class="action export-action" id="export-svg" type="button" disabled>Export SVG</button>
+      <button class="action export-action" id="export-png" type="button" disabled>Export PNG</button>
+      <span id="export-status" class="sr-only" role="status"></span>
     </div>
   </header>
 
