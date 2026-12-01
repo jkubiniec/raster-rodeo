@@ -32,7 +32,7 @@
   let markRead = 0, readingMarks = false, scaleTimer = 0;
   let source = null, match = null, worker = null;
   let generation = 0, sourceGeneration = 0, decoding = false;
-  let position = 0, clock = 0, videoPress;
+  let position = 0, clock = 0, videoPress, replayGif;
 
   function say(text) { el('status').textContent = text; }
   function svgNode(tag, attrs = {}) {
@@ -111,7 +111,7 @@
   async function readMarks(files) {
     if (!files.length) return;
     const ticket = ++markRead;
-    readingMarks = true; stop(); controls();
+    readingMarks = true; replayGif?.cancel(); stop(); controls();
     el('mark-status').textContent = 'Reading SVG artwork…';
     const added=[], errors=[];
     for (const file of files) {
@@ -157,6 +157,7 @@
     progress.disabled = play.disabled;
     save.disabled = !current || busy;
     savePng.disabled = save.disabled || encodingPng;
+    replayGif?.setAvailable(!play.disabled);
     el('inspect-shared').disabled = !current || busy;
     for (const button of el('solo-grid').children) button.disabled = !current || busy;
     el('shared-print').setAttribute('aria-busy', String(busy));
@@ -165,7 +166,12 @@
     cancelAnimationFrame(clock); clock = 0;
     play.textContent = match && position >= match.moves.length ? 'Replay match' : position ? 'Resume match' : 'Play match';
   }
+  function cancelExports() {
+    videoPress?.cancel();
+    replayGif?.cancel();
+  }
   function cancelWork() {
+    replayGif?.cancel();
     generation++;
     if (worker) worker.terminate();
     worker = null;
@@ -192,7 +198,7 @@
     return {width, height, tones,rgba:data,...(preview ? {url:canvas.toDataURL('image/png')} : {})};
   }
   async function readImage(file,sample='color') {
-    videoPress?.clear();
+    videoPress?.clear(); replayGif?.cancel();
     const ticket = ++sourceGeneration;
     decoding = true;
     stop(); controls(); say('Reading image…');
@@ -279,7 +285,7 @@
       rgba ? [tones.buffer,rgba.buffer] : [tones.buffer]);
   }
   async function startMatch(animate, revealProofs = false, teamEntries = submittedEmoji) {
-    videoPress?.cancel();
+    cancelExports();
     clearTimeout(scaleTimer); scaleTimer = 0;
     const config = settings(teamEntries);
     if (!source || !config) { controls(); return; }
@@ -350,7 +356,7 @@
     input.type='color'; input.value=inkAssignments.get(inkKey(team));
     input.setAttribute('aria-label',swatch.title);
     const apply=()=>{
-      videoPress?.cancel();
+      cancelExports();
       if (inkAssignments.get(inkKey(team))===input.value) return;
       inkAssignments.set(inkKey(team),input.value);
       updateInks();
@@ -572,11 +578,20 @@
     }
     sheet.removeAttribute('fill');
   }
-  function completePrint(longEdge) {
+  function completedSheet() {
     const sheet = match.shared.cloneNode(true);
     sheet.querySelectorAll('[data-vector][display]').forEach(g=>g.removeAttribute('display'));
+    if (match.press!=='emoji') embedLayerColors(sheet);
+    return sheet;
+  }
+  function printBasename() {
+    const stem=match.name.replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,90) || 'print';
+    const type=match.emojiTeams?'emoji-teams':match.press==='emoji'?'emoji':printSettings().proof+'-ink';
+    return stem+'-raster-rodeo-'+match.seed+'-'+type;
+  }
+  function completePrint(longEdge) {
+    const sheet=completedSheet();
     const emoji=match.press==='emoji';
-    if (!emoji) embedLayerColors(sheet);
     const print=emoji ? {proof:'emoji',paper:sheet.querySelector('[data-paper]').getAttribute('fill'),blend:'normal'} : printSettings();
     const details=emoji ? {emojiRaster:{unicodeVersion:match.catalog.version,catalogSize:match.catalog.entries.length,
       mode:match.emojiTeams?'selected-teams':'full-catalog',
@@ -616,9 +631,7 @@
     }
     const text = '<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(sheet);
     const blob=new Blob([text],{type:'image/svg+xml;charset=utf-8'});
-    const stem=match.name.replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,90) || 'print';
-    const basename=stem+'-raster-rodeo-'+match.seed+'-'+(match.emojiTeams?'emoji-teams':emoji?'emoji':print.proof+'-ink');
-    return {blob,basename,width,height,paper:print.paper};
+    return {blob,basename:printBasename(),width,height,paper:print.paper};
   }
   function saveBlob(blob,name) {
     const url=URL.createObjectURL(blob);
@@ -670,7 +683,7 @@
   }
   el('sample-source').addEventListener('change',e=>readImage(null,e.target.value));
   el('emoji-paper').addEventListener('change',event=>{
-    videoPress?.cancel();
+    cancelExports();
     const paper=event.target.value;
     document.body.style.setProperty('--emoji-paper',paper);
     if (match?.press==='emoji') match.shared.querySelector('[data-paper]').setAttribute('fill',paper);
@@ -702,7 +715,7 @@
   });
   el('include-screens').addEventListener('change',()=>{ renderChoices(); startMatch(false); });
   function tune() {
-    videoPress?.cancel();
+    cancelExports();
     el('mark-scale-value').textContent=el('mark-scale').value+'%';
     el('tile-overlap-value').textContent=el('tile-overlap').value+'%';
     clearTimeout(scaleTimer);
@@ -724,12 +737,16 @@
   run.addEventListener('click',()=>startMatch(true,false,emojiDraft));
   el('run-emoji-teams').addEventListener('click',()=>startMatch(true,true,emojiDraft));
   [el('seed'),el('population')].forEach(field=>field.addEventListener('change',()=>{
-    videoPress?.cancel();
+    cancelExports();
     if (source && !worker) say('Run a new match to use these settings.');
   }));
   save.addEventListener('click',download);
   savePng.addEventListener('click',downloadPng);
-  for (const radio of document.querySelectorAll('[name="ink-proof"]')) radio.addEventListener('change',()=>{ videoPress?.cancel(); updateInks(); });
+  replayGif=RodeoReplayGif.mount({save:saveBlob,snapshot:()=>({
+    sheet:completedSheet(),order:match.moves.map(move=>move.region+1),basename:printBasename()
+  })});
+  el('video-file').addEventListener('change',()=>replayGif.cancel());
+  for (const radio of document.querySelectorAll('[name="ink-proof"]')) radio.addEventListener('change',()=>{ cancelExports(); updateInks(); });
   progress.addEventListener('input',()=>{setPosition(Number(progress.value));stop();});
   play.addEventListener('click',()=>{ if(clock) stop(); else startPlayback(); });
   document.querySelectorAll('.watch-link').forEach(link=>link.addEventListener('click',()=>{
@@ -835,7 +852,7 @@
       };
     }
   });
-  PlateEmojiLibrary.browse(entries=>{ videoPress?.cancel(); emojiDraft=entries.slice(); renderChoices(); });
+  PlateEmojiLibrary.browse(entries=>{ cancelExports(); emojiDraft=entries.slice(); renderChoices(); });
   document.body.dataset.pressMode=press;
   el('mark-scale').value=scales[press==='emoji'?'emoji':mode];
   renderChoices(); controls();

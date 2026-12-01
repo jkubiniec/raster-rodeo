@@ -13,7 +13,9 @@
   <script src="ink.js" defer></script>
   <script src="apple-emoji.js" defer></script>
   <script src="emoji-library.js" defer></script>
+  <script src="gif-encode.js" defer></script>
   <script src="video-print.js" defer></script>
+  <script src="replay-gif.js" defer></script>
   <script src="studio.js" defer></script>
 </head>
 <body data-press-mode="emoji">
@@ -88,7 +90,12 @@
           <label class="sr-only" for="progress">Match replay position</label>
           <input id="progress" type="range" min="0" max="100" value="0" step="1">
           <output id="turn-count" for="progress">Turn 0</output>
+          <div class="replay-gif-actions">
+            <button id="export-replay-gif" class="inspect-action" type="button" disabled>Save replay GIF</button>
+            <button id="cancel-replay-gif" class="inspect-action" type="button" hidden>Cancel replay GIF</button>
+          </div>
         </div>
+        <p id="replay-gif-status" role="status"></p>
         <p id="move-info" class="move-info"></p>
         <div class="plate-tuning">
           <div class="tuning-control">
@@ -137,6 +144,7 @@
           <p class="video-help">The animation starts at the playhead and uses the current press settings.</p>
           <div class="video-buttons">
             <button type="button" class="inspect-action" id="export-video-print" disabled>Export animated SVG</button>
+            <button type="button" class="inspect-action" id="export-video-gif" disabled>Export video GIF</button>
             <button type="button" class="inspect-action" id="cancel-video-print" hidden>Cancel render</button>
           </div>
           <p id="video-status" role="status"></p>

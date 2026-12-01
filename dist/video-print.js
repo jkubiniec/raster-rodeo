@@ -111,14 +111,30 @@
     return {add,blob};
   }
 
+  function gifAnimation(plan,paper,signal) {
+    let encoder,width,height;
+    async function add(sheet,i) {
+      if (!encoder) {
+        const box=sheet.viewBox.baseVal, scale=600/Math.max(box.width,box.height);
+        width=Math.max(1,Math.round(box.width*scale));
+        height=Math.max(1,Math.round(box.height*scale));
+        encoder=RodeoGif.create({width,height,signal});
+      }
+      const frame=await RodeoGif.rasterize(sheet,width,height,paper,signal);
+      const next=plan.times[i+1] ?? plan.start+plan.duration;
+      await encoder.addFrame(frame,(next-plan.times[i])*1000);
+    }
+    return {add,blob:()=>encoder.finish(),close:()=>encoder?.cancel()};
+  }
+
   function mount({printFrame,edition}) {
     const el=id=>document.getElementById(id), panel=el('video-tools'), preview=el('video-preview');
     const slider=el('video-time'), frameButton=el('print-video-frame'), exportButton=el('export-video-print');
-    const stopButton=el('cancel-video-print'), result=el('video-result'), save=el('download-video-print');
+    const gifButton=el('export-video-gif'), stopButton=el('cancel-video-print'), result=el('video-result'), save=el('download-video-print');
     const status=text=>{el('video-status').textContent=text;};
     let file=null, sourceURL='', lastURL='', loading=null, scrubbing=null, job=null;
     function controls() {
-      frameButton.disabled=exportButton.disabled=!file || Boolean(loading) || Boolean(job);
+      frameButton.disabled=exportButton.disabled=gifButton.disabled=!file || Boolean(loading) || Boolean(job);
       slider.disabled=!file || Boolean(loading);
       stopButton.hidden=!job;
     }
@@ -171,11 +187,11 @@
       } catch(error) { if(!current.signal.aborted) status(error.message); }
       finally { if(scrubbing===current) scrubbing=null; }
     }
-    async function render() {
+    async function render(format) {
       if(!file || job) return;
       const current=new AbortController(), {signal}=current;
       const clip=file, url=sourceURL, decoder=document.createElement('video');
-      let press;
+      let press, writer;
       decoder.preload='auto'; decoder.muted=true; decoder.playsInline=true;
       job=current; controls();
       try {
@@ -184,31 +200,34 @@
         await openVideo(decoder,url,signal);
         press=await edition(signal);
         signal.throwIfAborted();
-        const writer=animation(plan,clip.name,press.metadata);
+        writer=format==='gif' ? gifAnimation(plan,press.metadata.paper,signal) : animation(plan,clip.name,press.metadata);
         for (const [i,time] of plan.times.entries()) {
           status('Printing frame '+(i+1)+' of '+plan.times.length+' · '+seconds(time));
           await seek(decoder,time,signal);
           const sheet=await press.render(decoder,clip.name+' · '+seconds(time));
           signal.throwIfAborted();
-          writer.add(sheet,i);
+          await writer.add(sheet,i);
           // Let the status update and cancellation through between frames.
           await new Promise(resolve=>setTimeout(resolve,0));
         }
         signal.throwIfAborted();
-        const output=writer.blob();
+        const output=await writer.blob();
+        signal.throwIfAborted();
         resetResult(); lastURL=URL.createObjectURL(output);
         const stem=clip.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70)||'clip';
-        save.href=lastURL; save.download=stem+'-raster-rodeo-'+fixed(plan.start)+'s.svg';
+        save.href=lastURL; save.download=stem+'-raster-rodeo-'+fixed(plan.start)+'s.'+format;
+        save.textContent='Save '+format.toUpperCase();
         el('video-animation-preview').href=lastURL; result.hidden=false;
         status(plan.times.length+' printed frames · '+seconds(plan.duration)+' · '+plan.fps+' fps.');
         save.click();
       } catch(error) { if(!signal.aborted) status(error.message||'The clip could not be printed.'); }
-      finally { press?.close(); release(decoder); if(job===current) {job=null;controls();} }
+      finally { writer?.close?.(); press?.close(); release(decoder); if(job===current) {job=null;controls();} }
     }
     el('video-file').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; load(f); });
     slider.addEventListener('input',()=>position(false));
     frameButton.addEventListener('click',()=>position(true));
-    exportButton.addEventListener('click',render); stopButton.addEventListener('click',cancel);
+    exportButton.addEventListener('click',()=>render('svg')); gifButton.addEventListener('click',()=>render('gif'));
+    stopButton.addEventListener('click',cancel);
     for (const id of ['video-duration','video-fps']) el(id).addEventListener('change',cancel);
     controls();
     return {clear,load,cancel};

@@ -30,8 +30,10 @@ These replays follow the original auction order. Each holds on the finished prin
 
 1. Open the studio and choose *Folded spectrum*, *Undulant* or an image from your device. Set the number of agents and a seed.
 2. In **Emoji raster**, run the full catalog for automatic color matching. To give each team a specific mark, use **Pick emoji teams**, select two or more, then **Run team match**. One pick makes a solo proof. **Vector screens** lets you use Dot, Hatch, Stair, the built-in shapes or your own SVG mark.
-3. Run the match and scrub through its turns. In **Inspect print**, select a mark to see which agent won. For emoji, the inspector also shows the source color, rotation and scale. **Export PNG** saves a lossless image at 2,048 pixels on the long edge. **Export SVG** keeps the individual placements editable. Both save the complete still print, even halfway through a replay.
-4. For a moving print, choose **Import video**, set the playhead to your starting frame and choose a **1–3 second** clip at **2 or 4 frames per second**. **Export animated SVG** renders a silent, standalone animation.
+3. Run the match and scrub through its turns. In **Inspect print**, select a mark to see which agent won. For emoji, the inspector also shows the source color, rotation and scale. Choose **Export PNG** for a finished image, **Export SVG** to edit the placements, or **Save replay GIF** to watch the sheet fill up from the first turn. All three include the whole match even if replay is paused.
+4. For a moving print, choose **Import video**, set the playhead to your starting frame and choose a **1–3 second** clip at **2 or 4 frames per second**. Choose **Export video GIF** for a looping GIF or **Export animated SVG** for a standalone SVG animation. Both formats are silent.
+
+Still PNGs are 2,048 pixels on the long edge. GIFs are 600 pixels on the long edge and retain the source aspect ratio.
 
 Images, videos and bidding stay in your browser. The auction runs in a Web Worker. A still print is repeatable with the same input, seed, settings and available artwork.
 
@@ -40,6 +42,8 @@ Images, videos and bidding stay in your browser. The auction runs in a Web Worke
 Object Raster takes its cue from Jürg Lehni’s 2006 Scriptographer tool for Adobe Illustrator. It repeated an artist’s own shape across an image, varying its size with the local grayscale. Raster Rodeo brings that technique to the browser, where imported shapes can also compete for the same page. [Lehni’s original Object Raster](https://scriptographer.org/scripts/raster-scripts/object-raster/)
 
 The catalog covers all 3,972 Unicode Emoji 18.0 entries. On devices with Apple Color Emoji, the press prints the glyphs supported by the installed font and labels other entries as reference previews. Other devices use bundled Twemoji and Noto Emoji vector art. Twemoji artwork is licensed under CC BY 4.0 and Noto Emoji artwork under Apache 2.0. [Artwork credits and licenses](dist/assets/emoji/NOTICE.txt) · [Unicode Emoji 18.0 data](https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt)
+
+GIF encoding runs in a local worker using Matt DesLauriers’s gifenc. [Encoder sources and licenses](dist/vendor/gifenc/ORIGIN.txt)
 
 ## Run locally
 

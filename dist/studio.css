@@ -322,3 +322,14 @@ body[data-press-mode="emoji"] .plate-tuning { grid-template-columns: minmax(0, 1
 .video-help, #video-status, #video-result { font-size: 12px; line-height: 1.4; color: var(--muted); overflow-wrap:anywhere; }
 .video-buttons { display:flex; gap:7px; flex-wrap:wrap; margin: 7px 0; }
 #video-result { margin-top: 4px; }
+
+
+/* Full-match GIF export shares the transport and wraps below the scrubber on phones. */
+.replay-gif-actions { flex: none; }
+.replay-gif-actions button[hidden], #replay-gif-status:empty { display: none; }
+#replay-gif-status { color: var(--muted); font: 12px/1.4 var(--mono); margin-top: 6px; }
+@media (max-width: 550px) {
+  .transport { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; }
+  .transport input { width: 100%; }
+  .replay-gif-actions { grid-column: 1 / -1; }
+}

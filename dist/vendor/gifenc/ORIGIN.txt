@@ -1,0 +1,15 @@
+The JavaScript files are the unchanged readable source from gifenc 1.0.3 by Matt DesLauriers.
+https://github.com/mattdesl/gifenc/tree/15e2c3e65ed03c977b42fec48de59b05ee9b9f54
+https://registry.npmjs.org/gifenc/-/gifenc-1.0.3.tgz
+npm integrity: sha512-xdr6AdrfGBcfzncONUOlXMBuc5wJDtOueE3c5rdG0oNgtINLD+f2iFZltrBRZYzACRbKr+mSVU/x98zv2u3jmw==
+The package license is in LICENSE.md.
+
+The quantizer derives from PnnQuant.js by Miller Cy Chan and prior work by
+Mark Tyler and Dmitry Groshev. Its published license is included alongside
+the source in PnnQuant-LICENSE.txt.
+https://github.com/mcychan/PnnQuant.js
+
+The LZW source includes its authors and acknowledgments in lzwEncode.js.
+The gifenc author also credits gif.js and gif-codec.
+https://github.com/jnordberg/gif.js
+https://github.com/potomak/gif-codec
