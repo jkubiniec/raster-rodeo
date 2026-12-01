@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <meta name="description" content="An autonomous print studio. Agents turn an image into a mosaic of color-matched emoji or an original vector print.">
+  <title>Plate Rights — Autonomous print studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="mark.js" defer></script>
+  <script src="clip-art.js" defer></script>
+  <script src="ink.js" defer></script>
+  <script src="apple-emoji.js" defer></script>
+  <script src="emoji-library.js" defer></script>
+  <script src="studio.js" defer></script>
+</head>
+<body data-press-mode="emoji">
+  <a class="skip" href="#shared-heading">Skip to shared plate</a>
+  <header class="masthead">
+    <div class="brand">
+      <span class="press-mark" aria-hidden="true"></span>
+      <div>
+        <h1>Plate Rights</h1>
+        <p>Autonomous print studio</p>
+      </div>
+    </div>
+    <nav class="studio-nav" aria-label="Studio views">
+      <a class="emoji-only" href="#emoji-heading">Pick emoji teams</a>
+      <a class="vector-only" href="#proofs-heading">Compare proofs</a>
+      <a class="watch-link" href="#shared-heading">Watch match</a>
+    </nav>
+    <div class="file-actions">
+      <label class="action import-action">
+        Import image
+        <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp">
+      </label>
+      <button class="action export-action" id="export-svg" type="button">Export SVG</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="workspace">
+      <section class="plate-section" aria-labelledby="shared-heading">
+        <div class="section-top">
+          <h2 id="shared-heading">Shared plate</h2>
+          <button class="inspect-action" type="button" id="inspect-shared" aria-haspopup="dialog">Inspect print</button>
+        </div>
+        <div class="press-selector">
+          <label class="press-choice" for="press-mode"><span class="field-label">Press mode</span>
+            <select id="press-mode" aria-describedby="press-help">
+              <option value="emoji" selected>Emoji raster</option>
+              <option value="vector">Vector screens</option>
+            </select>
+          </label>
+          <label class="press-choice emoji-only" for="emoji-paper"><span class="field-label">Paper</span>
+            <select id="emoji-paper">
+              <option value="#ffffff" selected>White</option>
+              <option value="#000000">Black</option>
+            </select>
+          </label>
+        </div>
+        <p class="plate-note" id="press-help"><span class="emoji-only">Each agent matches one emoji to the image’s local colors, then sets its size and angle. Select a mark in Inspect print to see how its agent chose it.</span><span class="vector-only">Each agent wins one placement, prints one vector, and leaves the auction. High contrast and nearby teammates earn extra points.</span></p>
+        <div class="ink-proof-bar vector-only">
+          <span class="field-label" aria-hidden="true">Ink proof</span>
+          <fieldset class="ink-selector" aria-describedby="ink-proof-help">
+            <legend class="sr-only">Ink proof</legend>
+            <label><input type="radio" name="ink-proof" id="ink-team" value="team" checked><span>Team inks</span></label>
+            <label><input type="radio" name="ink-proof" id="ink-white" value="white"><span>White ink</span></label>
+            <label><input type="radio" name="ink-proof" id="ink-black" value="black"><span>Black ink</span></label>
+          </fieldset>
+          <p id="ink-proof-help"><span class="ink-team-help">Screen blending brightens overlaps on black paper.</span><span class="ink-white-help">White ink on black paper.</span><span class="ink-black-help">Black ink on white paper.</span></p>
+        </div>
+        <div class="plate-mount">
+          <div id="shared-print" class="shared-art" role="img" aria-label="Shared print"></div>
+        </div>
+        <div class="transport">
+          <button id="play-match" class="play-action" type="button">Play match</button>
+          <label class="sr-only" for="progress">Match replay position</label>
+          <input id="progress" type="range" min="0" max="100" value="0" step="1">
+          <output id="turn-count" for="progress">Turn 0</output>
+        </div>
+        <p id="move-info" class="move-info"></p>
+        <div class="plate-tuning">
+          <div class="tuning-control">
+            <div class="scale-label"><label for="mark-scale"><span class="emoji-only">Emoji scale</span><span class="vector-only">Shape scale</span></label><output id="mark-scale-value" for="mark-scale">170%</output></div>
+            <input id="mark-scale" type="range" min="50" max="300" value="170" step="1">
+          </div>
+          <div class="tuning-control teams-only vector-only">
+            <div class="scale-label"><label for="tile-overlap">Shape overlap</label><output id="tile-overlap-value" for="tile-overlap">55%</output></div>
+            <input id="tile-overlap" type="range" min="0" max="100" value="55" step="1" aria-describedby="overlap-help">
+          </div>
+          <div class="tuning-note vector-only"><span class="teams-only" id="overlap-help">Bring neighboring vectors into contact to mix their inks.</span><a class="proof-watch" href="#mark-heading">Choose shapes</a></div>
+        </div>
+      </section>
+
+      <aside class="desk" aria-labelledby="desk-heading">
+        <div class="section-top">
+          <h2 id="desk-heading">Press desk</h2>
+        </div>
+        <div id="drop-zone" class="source-block">
+          <img id="source-preview" alt="Original source image">
+          <div class="source-text">
+            <span class="field-label">Source image</span>
+            <strong id="source-name">Loading study…</strong>
+            <span class="drop-hint">Drop an image here</span>
+          </div>
+          <label class="source-choice" for="sample-source">
+            <span class="field-label">Choose source</span>
+            <select id="sample-source">
+              <option value="color" selected>Folded spectrum</option>
+              <option value="undulant">Undulant · relief study</option>
+              <option value="imported" hidden disabled>Imported image</option>
+            </select>
+          </label>
+        </div>
+        <div class="desk-marks"><span class="field-label">Artwork</span><a class="proof-watch emoji-only" href="#emoji-heading">Pick emoji teams</a><a class="proof-watch vector-only" href="#mark-heading">Choose shapes</a></div>
+        <div class="settings">
+          <div class="setting-inputs">
+            <label for="population">Agents
+              <select id="population">
+                <option value="4">4</option><option value="30">30</option>
+                <option value="300">300</option><option value="1000">1,000</option>
+                <option value="3000" selected>3,000</option><option value="10000">10,000</option>
+              </select>
+            </label>
+            <label for="seed">Seed
+              <input id="seed" type="number" value="17" step="1" inputmode="numeric">
+            </label>
+          </div>
+          <button id="run-match" class="run-action" type="button">Run new match</button>
+          <p id="status" role="status">Preparing the press…</p>
+        </div>
+        <section class="scores" aria-labelledby="scores-heading">
+          <div class="score-head">
+            <h3 id="scores-heading"><span class="emoji-only" id="emoji-standings-title">Strategy standings</span><span class="vector-only">Standings</span></h3><span>Points</span>
+          </div>
+          <p id="emoji-strategy-hint" class="strategy-hint emoji-only">Highlights, Midtones and Shadows bid for different tones in the source image.</p>
+          <p class="ink-swatch-hint vector-only">Select a swatch to change a team’s ink.</p>
+          <dl class="score-list" id="team-standings"></dl>
+          <div class="winner"><span>Leader</span><strong id="current-winner">—</strong></div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="emoji-catalog emoji-only" aria-labelledby="emoji-heading">
+      <div class="section-top">
+        <h2 id="emoji-heading">Emoji catalog</h2>
+        <a class="proof-watch" href="#shared-heading">Back to print</a>
+      </div>
+      <p id="emoji-art-status" role="status" aria-live="polite" aria-atomic="true">Checking this device’s emoji artwork…</p>
+      <section class="emoji-draft" aria-labelledby="emoji-draft-heading">
+        <h3 id="emoji-draft-heading">Next match</h3>
+        <p>Pick emoji below, then run the match to apply your roster.</p>
+        <ul id="emoji-roster" aria-label="Selected teams for the next match"></ul>
+        <div class="emoji-draft-actions">
+          <p id="emoji-roster-state" role="status" aria-live="polite" aria-atomic="true">Automatic matching from the full printable catalog.</p>
+          <button id="clear-emoji-teams" type="button" class="inspect-action" disabled>Clear picks</button>
+          <button id="run-emoji-teams" type="button" class="run-action">Run full catalog</button>
+        </div>
+      </section>
+      <div class="catalog-filters">
+        <label for="emoji-search">Search emoji
+          <input id="emoji-search" type="search" placeholder="Search by name or emoji" autocomplete="off">
+        </label>
+        <label for="emoji-category">Category
+          <select id="emoji-category"><option value="">All categories</option></select>
+        </label>
+      </div>
+      <div class="catalog-panel">
+        <p id="emoji-count" role="status" aria-live="polite" aria-atomic="true">Loading catalog…</p>
+        <ul id="emoji-results" aria-label="Matching emoji"></ul>
+        <nav class="catalog-pages" aria-label="Emoji catalog pages">
+          <button id="emoji-prev" type="button" class="inspect-action" disabled>Previous</button>
+          <span id="emoji-page" aria-live="polite" aria-atomic="true"></span>
+          <button id="emoji-next" type="button" class="inspect-action" disabled>Next</button>
+        </nav>
+      </div>
+    </section>
+    <section class="proofs vector-only" aria-labelledby="proofs-heading">
+      <div class="section-top">
+        <h2 id="proofs-heading">Solo proofs</h2>
+        <a class="watch-link proof-watch" href="#shared-heading">Watch this match</a>
+      </div>
+      <p class="proofs-note">Each team prints the same source on its own. Select a proof to inspect it.</p>
+      <div class="proof-grid" id="solo-grid"></div>
+      <template id="solo-template">
+        <button class="open-proof" type="button" aria-haspopup="dialog">
+          <span class="proof-frame"><span class="proof-art"></span></span>
+          <span class="proof-title"><i class="family-icon" aria-hidden="true"></i><span class="proof-name"></span></span>
+          <span class="proof-description"></span>
+        </button>
+      </template>
+    </section>
+
+    <section class="mark-tools vector-only" aria-labelledby="mark-heading">
+      <div class="section-top">
+        <h2 id="mark-heading">Shape library</h2>
+        <a class="proof-watch" href="#proofs-heading">Compare proofs</a>
+      </div>
+      <p class="proofs-note">Choose the shapes that print your image, or import your own SVG artwork.</p>
+      <div class="mark-workbench">
+        <div class="mark-controls">
+          <div class="mark-meta">
+            <div id="mark-preview" aria-label="Current vector mark"></div>
+            <div class="source-text"><span class="field-label">Active marks</span><strong id="mark-name">Studio mark</strong></div>
+          </div>
+          <label class="action import-action mark-action">
+            Import SVG marks
+            <input id="mark-input" type="file" accept=".svg,image/svg+xml" multiple>
+          </label>
+          <p id="mark-status" role="status"></p>
+        </div>
+        <div class="mark-collection">
+          <div class="mapping-bar">
+            <label class="field-label" for="mark-mode">Shape mapping</label>
+            <select id="mark-mode" aria-describedby="mapping-help">
+              <option value="single">One shape</option>
+              <option value="tones">Highlights to shadows</option>
+              <option value="teams" selected>Shape teams</option>
+            </select>
+            <label class="screens-label teams-only"><input id="include-screens" type="checkbox"> Include Dot, Hatch and Stair</label>
+          </div>
+          <p id="mapping-help"><span class="single-hint">Choose one shape to repeat through the print.</span><span class="tones-hint">Select shapes in light-to-dark order. Select a shape again to remove it.</span><span class="team-copy">Select the shapes that compete for printing space. Select again to remove a team.</span></p>
+          <div id="mark-library" role="group" aria-label="Available marks"></div>
+          <p id="mark-order" aria-live="polite" aria-atomic="true"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="studio-credits">
+    <p>Apple emoji use the device’s installed Apple Color Emoji font. Bundled illustrations by <a href="https://github.com/jdecked/twemoji/releases/tag/v17.0.3">Twemoji</a> (CC BY 4.0) and <a href="https://github.com/googlefonts/noto-emoji/releases/tag/v2026-09-24-unicode18_0">Noto Emoji</a> (Apache 2.0). Names and sequences from <a href="https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt">Unicode Emoji 18.0</a>.</p>
+    <a href="assets/emoji/NOTICE.txt">Licenses and credits</a>
+  </footer>
+  <dialog id="proof-dialog" aria-labelledby="detail-title">
+    <div class="dialog-header">
+      <h2 id="detail-title">Solo proof</h2>
+      <label class="proof-zoom">Zoom <select id="proof-zoom"><option value="1">Fit</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <button id="close-detail" type="button" class="action">Close</button>
+    </div>
+    <div id="detail-print" class="detail-print"></div>
+    <p id="detail-vector-info" class="move-info" aria-live="polite" hidden></p>
+  </dialog>
+</body>
+</html>
