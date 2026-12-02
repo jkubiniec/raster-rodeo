@@ -1,0 +1,18 @@
+minih264 by lieff and contributors, CC0 1.0 Universal
+https://github.com/lieff/minih264/tree/fb3fa2faf21d588b39ab68999a919940abe301a5
+The upstream dedication is included in LICENSE. See its section 4(a) for
+patent and trademark rights. film.c is the Raster Rodeo adapter under the
+repository's license. No C runtime or third-party MP4 writer is linked into
+the WebAssembly module. The real-time encoder is selected separately by the
+browser. The local fallback is fetched only when native H.264 is unavailable.
+
+Rebuild the bundled freestanding scalar WebAssembly with Zig
+0.12.0-dev.1286+cc394431a (LLVM 17.0.3). From this directory, run:
+
+  curl -fL -o minih264e.h https://raw.githubusercontent.com/lieff/minih264/fb3fa2faf21d588b39ab68999a919940abe301a5/minih264e.h
+  zig cc -target wasm32-wasi -ffreestanding -fno-builtin -O3 -DNDEBUG -I. -c film.c -o film.o
+  zig wasm-ld --no-entry --export=setup --export=encode --export=sample -z stack-size=524288 --max-memory=100663296 --strip-all film.o -o film.wasm
+
+Expected SHA-256:
+  minih264e.h  292bc580b3a8cd02d7e4cf7b738736276662a4a3acb9821c1ab2d493d0a2a199
+  film.wasm    0d69ceb16d61e7b31fb000c6b50b1f819233b95fb6a6c4fcba5159694e4990ff

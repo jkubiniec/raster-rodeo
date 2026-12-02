@@ -6,8 +6,14 @@ self.onmessage = ({data}) => {
   try {
     const {width, height, tones, population, seed, markOptions} = data;
     if (data.motion==='track' && tracker) {
-      const placements=tracker.advance({width,height,rgba:data.rgba});
-      self.postMessage({phase:'ready',tracked:true,placements});
+      const frame={width,height,rgba:data.rgba};
+      if (data.geometry) {
+        const held=tracker.updateGeometry(frame,data.geometry);
+        self.postMessage({phase:'ready',geometry:data.geometry,held},[data.geometry.buffer]);
+      } else {
+        const placements=tracker.advance(frame);
+        self.postMessage({phase:'ready',tracked:true,placements});
+      }
       return;
     }
     const analysis = PlateVectorPress.analyze({width, height, tones}, population, seed, markOptions);
@@ -26,6 +32,13 @@ self.onmessage = ({data}) => {
     if (emoji && data.motion==='track' && result.moves.length) {
       importScripts('emoji-motion.js');
       tracker=PlateEmojiMotion.start(source,print.placements);
+      if (data.rasterMotion) {
+        const order=Uint32Array.from(result.moves,m=>m.region);
+        const glyphs=Uint32Array.from(print.placements,p=>p.index);
+        const geometry=tracker.initialGeometry();
+        self.postMessage({phase:'ready',order,glyphs,geometry},[order.buffer,glyphs.buffer,geometry.buffer]);
+        return;
+      }
     }
     self.postMessage({phase: 'ready', ...print, moves: result.moves, summary: result.summary});
   } catch (error) {

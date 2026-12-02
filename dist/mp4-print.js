@@ -1,8 +1,14 @@
 // Browser-local H.264, with explicit presentation times for offline rendering.
 (() => {
   'use strict';
-  const muxerUrl=typeof document==='undefined' ? null :
-    new URL('vendor/mp4-muxer/mp4-muxer.mjs',document.currentScript?.src || location.href).href;
+  const scriptUrl=typeof document==='undefined' ? null : document.currentScript?.src || location.href;
+  const muxerUrl=scriptUrl && new URL('mp4-file.mjs',scriptUrl).href;
+  const softwareUrl=scriptUrl && new URL('mp4-software.mjs',scriptUrl).href;
+  let softwareModule;
+  function software() {
+    softwareModule??=import(softwareUrl).catch(error=>{softwareModule=null;throw error;});
+    return softwareModule;
+  }
   const profiles=new Map();
   let library;
 
@@ -60,22 +66,31 @@
     }
     return profiles.get(key);
   }
-  async function supported(options={width:640,height:360,fps:12}) {return Boolean(await select(options));}
+  async function supported(options={width:640,height:360,fps:12}) {
+    if (!valid(options)) return false;
+    if (await select(options)) return true;
+    if (!softwareUrl || typeof Worker==='undefined') return false;
+    try {return await (await software()).supported(options);} catch {return false;}
+  }
 
-  async function create({width,height,fps,signal}) {
+  async function create({width,height,fps,signal,frameCount}) {
     const options={width,height,fps};
     if (!valid(options)) throw Error('MP4 requires even dimensions and a positive frame rate.');
     signal?.throwIfAborted();
     const config=await select(options);
     signal?.throwIfAborted();
-    if (!config) throw Error('This browser cannot encode H.264 MP4 at these settings. Try another browser or export GIF.');
+    if (!config) {
+      if (softwareUrl && typeof Worker!=='undefined') {
+        const fallback=await software();
+        if (await fallback.supported(options)) return fallback.create({...options,signal,frameCount});
+      }
+      throw Error('This browser cannot encode H.264 MP4 at these settings. Try another browser or export GIF.');
+    }
     library ??= import(muxerUrl).catch(error=>{library=null;throw error;});
-    const {Muxer,ArrayBufferTarget}=await library;
+    const {movieFile}=await library;
     signal?.throwIfAborted();
-    let target=new ArrayBufferTarget();
-    // Omitting frameRate from the muxer preserves the finer 57,600 Hz video
-    // timescale. A clipped final frame can end between regular frame boundaries.
-    let muxer=new Muxer({target,video:{codec:'avc',width,height},fastStart:'in-memory'});
+    // Preserve the finer 57,600 Hz timescale for a clipped final frame.
+    let file=movieFile(width,height,frameCount);
     const pending=new Map();
     let encoder,ended=null, elapsedMs=0,timestamp=0,lastOutput=-1,nextKey=0, sent=0,received=0;
     function stop(reason) {
@@ -83,7 +98,7 @@
       ended=reason;
       signal?.removeEventListener('abort',cancel);
       if (encoder && encoder.state!=='closed') encoder.close();
-      pending.clear(); muxer=null; target=null;
+      pending.clear();file=null;
     }
     function cancel() {stop(new DOMException('MP4 export canceled.','AbortError'));}
     function check() {if (ended) throw ended;signal?.throwIfAborted();}
@@ -94,7 +109,7 @@
         if (duration===undefined || chunk.timestamp<=lastOutput) throw Error('The browser changed the MP4 frame order.');
         if (!received && (chunk.type!=='key' || !avcRecord(meta))) throw Error('The browser returned incomplete H.264 headers.');
         const bytes=new Uint8Array(chunk.byteLength);chunk.copyTo(bytes);
-        muxer.addVideoChunkRaw(bytes,chunk.type,chunk.timestamp,duration,meta);
+        file.muxer.addVideoChunkRaw(bytes,chunk.type,chunk.timestamp,duration,meta);
         pending.delete(chunk.timestamp); lastOutput=chunk.timestamp;received++;
       } catch(error) {stop(error);}
     }
@@ -134,13 +149,12 @@
       try {
         await encoder.flush(); check();
         if (pending.size || received!==sent) throw Error('The browser dropped a printed frame during MP4 encoding.');
-        muxer.finalize();
-        const blob=new Blob([target.buffer],{type:'video/mp4'});
+        const blob=file.finish();
         stop(Error('The MP4 has already been saved.'));
         return blob;
       } catch(error) {stop(error);throw ended;}
     }
-    return {codec:config.codec,addFrame,finish,cancel};
+    return {codec:config.codec,backend:'native',addFrame,finish,cancel};
   }
   globalThis.RodeoMp4=Object.freeze({dimensions,supported,create});
 })();

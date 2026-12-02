@@ -97,3 +97,22 @@ test('the dedicated worker waits for a nonblank roster and runs one auction acro
   assert.ok(moved.placements.filter(Boolean).length>52);
   start.moves.forEach((m,i)=>{const p=moved.placements[m.region];if(p)assert.deepEqual([m.agent,m.family,p.index],original[i]);});
 });
+
+test('transferable raster geometry matches the complete SVG poses through motion, holds and occlusion',()=>{
+  const boxes=[rect(12,14,24,18,red),rect(96,39,24,18,blue)], start=frame(boxes);
+  const stamps=poses(boxes).map(p=>({...p,size:p.size*2.85}));
+  const svg=PlateEmojiMotion.start(start,stamps),film=PlateEmojiMotion.start(start,stamps);
+  const coordinates=film.initialGeometry();
+  const redMove=rect(24,19,24,18,red),blueMove=rect(83,32,24,18,blue);
+  const moved=frame([redMove,blueMove]),blank=frame([]);
+  for (const [image,held] of [[start,true],[moved,false],[moved,true],[frame([blueMove]),false],
+    [blank,false],[blank,true],[moved,false],[frame([rect(45,8,11,54,blue)]),false]]) {
+    const poses=svg.advance(image);
+    assert.equal(film.updateGeometry(image,coordinates),held);
+    poses.forEach((p,i)=>{
+      const offset=i*4;
+      if(!p){assert.equal(coordinates[offset+2],0);return;}
+      assert.deepEqual(Array.from(coordinates.subarray(offset,offset+4)),[p.x,p.y,p.size,p.angle]);
+    });
+  }
+});

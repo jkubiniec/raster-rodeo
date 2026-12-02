@@ -18,7 +18,7 @@
     // leave a fraction of a pixel of extra paper along one side.
     const scale=Math.min(width/sourceWidth,height/sourceHeight);
     const left=(width-sourceWidth*scale)/2, top=(height-sourceHeight*scale)/2;
-    const tiles=new Map(), sheets=[];
+    const tiles=new Array(entries.length), peaks=new Float64Array(entries.length), sheets=[];
     let bytes=0,frameNumber=0,closed=false,drawing=false;
 
     function check() {
@@ -26,14 +26,14 @@
       if (closed) throw new DOMException('Emoji film closed.','AbortError');
     }
     function discard(page) {
-      for (const index of page.indices) if (tiles.get(index)?.page===page) tiles.delete(index);
+      for (const index of page.indices) if (tiles[index]?.page===page) tiles[index]=null;
       bytes-=page.canvas.width*page.canvas.height*4;
       page.canvas.width=page.canvas.height=1;
     }
     function close() {
       if (closed) return;
       closed=true;signal?.removeEventListener('abort',close);
-      sheets.forEach(discard); sheets.length=0;tiles.clear();
+      sheets.forEach(discard); sheets.length=0;tiles.fill(null);
       canvas.width=canvas.height=1;
     }
     signal?.addEventListener('abort',close,{once:true});
@@ -81,24 +81,32 @@
         image.src=url; await image.decode(); check();
         const tile=slot(index,size);
         tile.page.pen.drawImage(image,tile.x,tile.y,size,size);
-        tiles.set(index,tile);
+        tiles[index]=tile;
       } finally { if (!native) URL.revokeObjectURL(url); }
     }
 
-    async function render(moves,placements) {
+    // A tracked raster reuses the first auction's region order and glyph
+    // indices; geometry then holds four doubles (x, y, size, angle) per region.
+    async function render(moves,placements,geometry=null) {
       check();
       if (drawing) throw Error('Wait for the current film frame to finish.');
       drawing=true;frameNumber++;
       try {
-        const missing=new Map();
+        const missing=new Map(), visibleGlyphs=[];
+        peaks.fill(0);
         for (const move of moves) {
-          const p=placements[move.region];
-          if (!p || !(p.size>0)) continue;
-          const entry=entries[p.index];
-          if (!entry) throw Error('A frame refers to an unknown emoji.');
-          const size=resolution(entry,p.size*scale), tile=tiles.get(p.index);
+          const p=geometry ? null : placements[move.region];
+          const diameter=geometry ? geometry[move*4+2] : p?.size;
+          if (!(diameter>0)) continue;
+          const index=geometry ? placements[move] : p.index;
+          if (!entries[index]) throw Error('A frame refers to an unknown emoji.');
+          if (!peaks[index]) visibleGlyphs.push(index);
+          if (diameter>peaks[index]) peaks[index]=diameter;
+        }
+        for (const index of visibleGlyphs) {
+          const size=resolution(entries[index],peaks[index]*scale), tile=tiles[index];
           if (tile) tile.page.used=frameNumber;
-          if ((!tile || tile.size<size) && (missing.get(p.index)??0)<size) missing.set(p.index,size);
+          if (!tile || tile.size<size) missing.set(index,size);
         }
         const indexes=Array.from(missing.keys());
         for (let i=0;i<indexes.length;i+=24) {
@@ -115,11 +123,15 @@
         ctx.fillStyle=paper;ctx.fillRect(0,0,width,height);
         let slice=performance.now();
         for (let i=0;i<moves.length;i++) {
-          const p=placements[moves[i].region];
-          if (!p || !(p.size>0)) continue;
-          const tile=tiles.get(p.index), radians=p.angle*Math.PI/180, diameter=p.size*scale;
+          const region=geometry ? moves[i] : moves[i].region, slot=4*region;
+          const p=geometry ? null : placements[region];
+          const size=geometry ? geometry[slot+2] : p?.size;
+          if (!(size>0)) continue;
+          const tile=tiles[geometry ? placements[region] : p.index];
+          const radians=(geometry ? geometry[slot+3] : p.angle)*Math.PI/180, diameter=size*scale;
           const a=Math.cos(radians)*diameter,b=Math.sin(radians)*diameter;
-          ctx.setTransform(a,b,-b,a,left+p.x*scale,top+p.y*scale);
+          const x=geometry ? geometry[slot] : p.x, y=geometry ? geometry[slot+1] : p.y;
+          ctx.setTransform(a,b,-b,a,left+x*scale,top+y*scale);
           ctx.drawImage(tile.page.canvas,tile.x,tile.y,tile.size,tile.size,-.5,-.5,1,1);
           if (i%512===511 && performance.now()-slice>16) {await yieldUI();check();slice=performance.now();}
         }

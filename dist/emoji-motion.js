@@ -116,11 +116,14 @@
     // color index. It never builds an agents-by-agents or patches-by-patches table.
     function associate(grid) {
       const occupied=new Set();
+      let query=0;
       function best(t,cut) {
+        const visit=++query;
         const predX=t.x+t.vx,predY=t.y+t.vy, reach=Math.max(grid.step,t.base.radius*.7);
         let winner=null,score=Infinity;
         function consider(p) {
-          if(!p || (!cut && occupied.has(p.id)))return;
+          if(!p || p.visit===visit || (!cut && occupied.has(p.id)))return;
+          p.visit=visit;
           const color=rgbDistance(t.rgb,p.rgb), size=Math.abs(Math.log((p.mass+1)/(t.mass+1)));
           if(!cut && (color>77**2 || size>3.4))return;
           const spatial=Math.hypot(p.x-predX,p.y-predY)/Math.max(grid.step*4,t.base.radius);
@@ -164,31 +167,64 @@
       }
       if(grid.mass>0)previousMass=grid.mass;
     }
-    function advance(frame) {
+    function initialGeometry() {
+      const buffer=new Float64Array(placements.length*4);
+      for(const [i,p] of placements.entries()) buffer.set([p.x,p.y,p.size,p.angle],i*4);
+      return buffer;
+    }
+    // The worker returns this same buffer after each raster frame. SVG export
+    // keeps the richer source RGB and per-agent scale for its inspection data.
+    function update(frame, geometry) {
       if(frame.width!==width || frame.height!==height)throw Error('Video frame dimensions changed.');
       if(frame.rgba?.length!==previousPixels.length)throw Error('Tracking needs a complete RGBA frame.');
-      if(unchanged(previousPixels,frame.rgba))return previousPoses;
+      if(unchanged(previousPixels,frame.rgba))return true;
       const grid=field(frame);
       associate(grid);
       previousPixels=frame.rgba;
-      previousPoses=placements.map((base,i)=>{
+      if(!geometry) previousPoses=new Array(placements.length).fill(null);
+      for(const track of roster) {
+        const theta=track.base.angle+track.heading;
+        track.cos=Math.cos(theta); track.sin=Math.sin(theta);
+        track.degrees=track.heading*180/Math.PI;
+      }
+      const pixels=frame.rgba;
+      for(let i=0;i<placements.length;i++){
+        const slot=i*4;
+        if(geometry) geometry[slot+2]=0;
         const a=anchors[i],t=a?.track,p=t?.part;
-        if(!p)return null;
-        const theta=t.base.angle+t.heading,c=Math.cos(theta),s=Math.sin(theta);
-        const x=t.x+a.u*t.sx*c-a.v*t.sy*s,y=t.y+a.u*t.sx*s+a.v*t.sy*c;
-        if(x<0||x>=width||y<0||y>=height)return null;
-        const {rgb,tone}=sourcePixel(frame,x,y);
+        if(!p)continue;
+        const x=t.x+a.u*t.sx*t.cos-a.v*t.sy*t.sin,y=t.y+a.u*t.sx*t.sin+a.v*t.sy*t.cos;
+        if(x<0||x>=width||y<0||y>=height)continue;
+        const pixel=4*(Math.floor(y)*width+Math.floor(x));
+        const r=pixels[pixel],g=pixels[pixel+1],b=pixels[pixel+2];
+        const tone=(255-.2126*r-.7152*g-.0722*b)*pixels[pixel+3]/65025;
         // A different pigment at the predicted location is an occluder. Do not
         // drag the hidden stamp onto the front object's nearest visible edge.
-        if(tone<.003 || rgbDistance(rgb,p.rgb)>84**2)return null;
+        if(tone<.003 || difference(r,g,b,...p.rgb)>84**2)continue;
+        const base=placements[i];
         const gain=clamp(Math.sqrt(t.sx*t.sy*tone/a.tone),.25,3.5);
-        const angle=base.angle+t.heading*180/Math.PI,rad=angle*Math.PI/180;
+        const angle=base.angle+t.degrees,rad=angle*Math.PI/180;
         const room=2*Math.min(x,width-x,y,height-y)/(Math.abs(Math.cos(rad))+Math.abs(Math.sin(rad)));
-        return {index:base.index,x,y,size:Math.min(room,base.size*gain),angle,scale:base.scale*gain,rgb};
-      });
+        const size=Math.min(room,base.size*gain);
+        if(geometry) {
+          geometry[slot]=x; geometry[slot+1]=y; geometry[slot+2]=size; geometry[slot+3]=angle;
+        } else {
+          previousPoses[i]={index:base.index,x,y,size,angle,scale:base.scale*gain,rgb:[r,g,b]};
+        }
+      }
+      return false;
+    }
+    function advance(frame) {
+      update(frame,null);
       return previousPoses;
     }
-    return {advance};
+    function updateGeometry(frame,geometry) {
+      if (!(geometry instanceof Float64Array) || geometry.length!==placements.length*4) {
+        throw Error('Tracked film coordinates must align with the initial auction.');
+      }
+      return update(frame,geometry);
+    }
+    return {advance,initialGeometry,updateGeometry};
   }
   globalThis.PlateEmojiMotion=Object.freeze({start});
 })();

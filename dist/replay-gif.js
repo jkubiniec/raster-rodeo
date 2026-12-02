@@ -1,6 +1,5 @@
 'use strict';
 (() => {
-  const longEdge = 600;
   const maxStages = 24;
   const svgNS = 'http://www.w3.org/2000/svg';
 
@@ -73,17 +72,15 @@
 
   async function render({sheet, order}, signal, progress) {
     const box = sheet.viewBox.baseVal;
-    const scale = longEdge / Math.max(box.width, box.height);
-    const width = Math.max(1, Math.round(box.width * scale));
-    const height = Math.max(1, Math.round(box.height * scale));
+    const {width, height} = RodeoGif.dimensions(box.width, box.height);
     const paper = sheet.querySelector('[data-paper]').getAttribute('fill');
     const layers = Array.from(sheet.querySelectorAll('[data-ink-layer], [data-emoji-print]'));
     const byRegion = new Map(Array.from(sheet.querySelectorAll('[data-vector]'), mark => [Number(mark.dataset.vector), mark]));
     const stages = Math.min(maxStages, order.length);
     const encoder = RodeoGif.create({width, height, signal});
-    // Large imported rosters use the SVG's own compositing without allocating
-    // a 600px canvas for each family. All alterations are on the private clone.
-    const renderer = layers.length <= 8 ? incremental(sheet, layers, width, height, paper) : null;
+    // Bound the layer cache on phones. Larger rosters use the SVG's own compositing.
+    const layerBytes = (layers.length + 1) * width * height * 4;
+    const renderer = layers.length <= 8 && layerBytes <= 48 * 1024 * 1024 ? incremental(sheet, layers, width, height, paper) : null;
     try {
       if (!renderer) for (const mark of byRegion.values()) mark.setAttribute('display', 'none');
       let previous = 0;

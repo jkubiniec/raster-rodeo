@@ -1,6 +1,11 @@
 (() => {
   'use strict';
   const workerURL=new URL('gif-worker.mjs',document.currentScript.src);
+  // Render the original artwork at print resolution for both kinds of GIF.
+  function dimensions(width,height) {
+    const scale=2048/Math.max(width,height);
+    return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
+  }
   function create({width,height,signal}) {
     if (![width,height].every(n=>Number.isInteger(n)&&n>0&&n<=65535)) throw Error('Choose valid GIF dimensions.');
     signal?.throwIfAborted();
@@ -81,5 +86,5 @@
       throw error;
     } finally {signal?.removeEventListener('abort',abort);URL.revokeObjectURL(url);}
   }
-  globalThis.RodeoGif=Object.freeze({create,rasterize});
+  globalThis.RodeoGif=Object.freeze({dimensions,create,rasterize});
 })();

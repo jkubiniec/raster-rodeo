@@ -14,6 +14,8 @@ test('clip sampling keeps source time, the end boundary and the declared frame r
   assert.equal(full.times[0],1.5);
   assert(full.times.at(-1)<14.55);
   assert.equal(timeline(0,60,24,120).times.length,1440);
+  const veryShort=timeline(0,'rest',8,.04,true);
+  assert.deepEqual(veryShort.times,[0]);assert.equal(veryShort.duration,.04);
   for (const args of [[0,1,2,.3],[3,1,2,3],[0,0,4,5],[0,1,48,5],[NaN,2,4,5]]) {
     assert.throws(()=>timeline(...args));
   }

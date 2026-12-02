@@ -5,13 +5,13 @@
   const svg = name => document.createElementNS(ns, name);
   const fixed = number => Number(number.toFixed(6));
   const seconds = t => t.toFixed(2) + ' s';
-  function timeline(start, length, fps, limit) {
+  function timeline(start, length, fps, limit, allowSingle = false) {
     const requested = length === 'rest' ? limit-start : length;
     if (![start,requested,fps,limit].every(Number.isFinite) || start < 0 || start >= limit ||
         requested <= 0 || ![2,4,8,12,24].includes(fps)) throw Error('Choose a valid source time and segment.');
     const duration = Math.min(requested,limit-start);
-    const times = Array.from({length:Math.ceil(duration*fps-1e-7)}, (_,i)=>start+i/fps);
-    if (times.length < 2) throw Error('Move the playhead earlier or raise the frame rate to print at least two frames.');
+    const times = Array.from({length:Math.max(1,Math.ceil(duration*fps-1e-7))}, (_,i)=>start+i/fps);
+    if (times.length < 2 && !allowSingle) throw Error('Move the playhead earlier or raise the frame rate to print at least two frames.');
     return {start,duration,fps,times};
   }
   function mediaEvent(video,name,signal,action) {
@@ -119,8 +119,7 @@
 
   function outputSize(format,sourceWidth,sourceHeight) {
     if (format==='mp4') return RodeoMp4.dimensions(sourceWidth,sourceHeight);
-    const scale=600/Math.max(sourceWidth,sourceHeight);
-    return {width:Math.max(1,Math.round(sourceWidth*scale)),height:Math.max(1,Math.round(sourceHeight*scale))};
+    return RodeoGif.dimensions(sourceWidth,sourceHeight);
   }
 
   function rasterAnimation(format,plan,paper,signal) {
@@ -130,7 +129,7 @@
       if (!encoder) {
         if (direct) { width=sheet.width; height=sheet.height; }
         else { const box=sheet.viewBox.baseVal; ({width,height}=outputSize(format,box.width,box.height)); }
-        const options={width,height,fps:plan.fps,signal};
+        const options={width,height,fps:plan.fps,frameCount:plan.times.length,signal};
         encoder=format==='mp4' ? await RodeoMp4.create(options) : RodeoGif.create(options);
       }
       const frame=direct ? sheet : await RodeoGif.rasterize(sheet,width,height,paper,signal);
@@ -142,92 +141,110 @@
     return {add,blob:()=>encoder.finish(),close:()=>encoder?.cancel()};
   }
 
-  function mount({printFrame,edition}) {
-    const el=id=>document.getElementById(id), panel=el('video-tools'), preview=el('video-preview');
-    const slider=el('video-time'), frameButton=el('print-video-frame'), exportButton=el('export-video-print');
-    const gifButton=el('export-video-gif'), stopButton=el('cancel-video-print'), result=el('video-result'), save=el('download-video-print');
-    const movieButton=el('export-video-mp4'), player=el('video-printed-preview');
-    const movieHelp=el('video-mp4-help'), rangeHint=el('video-range');
+  function mount({prepareMovie,sourceFrame,printFrame,edition}) {
+    const el=id=>document.getElementById(id), panel=el('video-tools'), stage=el('movie-stage');
+    const preview=el('video-preview'), slider=el('video-time'), frameButton=el('print-video-frame');
+    const movieButton=el('export-video-mp4'), gifButton=el('export-video-gif'), svgButton=el('export-video-print');
+    const stopButton=el('cancel-video-print'), retryButton=el('retry-video-print'), meter=el('video-progress');
+    const result=el('video-result'), player=el('video-printed-preview'), proof=el('movie-proof');
+    const play=el('play-video-print'), share=el('save-video-photo'), save=el('download-video-print');
+    const extra=el('video-extra-result'), extraSave=el('download-video-animation'), link=el('video-animation-preview');
+    const hint=el('movie-save-hint'), range=el('video-range');
     const status=text=>{el('video-status').textContent=text;};
-    let file=null, sourceURL='', ownsSourceURL=false, lastURL='', loading=null, scrubbing=null, job=null;
-    let canMakeMovie=false, capabilityCheck=0;
-    function segmentLength() {
-      const value=el('video-duration').value;
-      return value==='rest' ? value : Number(value);
+    let file=null, url='', samplePath='', sourceReady=false, outputURL='', extraURL='', movie=null, filename='';
+    let loading=null, scrubbing=null, job=null;
+
+    function controls() {
+      const busy=Boolean(loading || job), disabled=busy || !sourceReady;
+      for (const field of [slider,frameButton,movieButton,gifButton,svgButton]) field.disabled=disabled;
+      stopButton.hidden=!busy;
     }
-    function planFromControls() {
-      return timeline(Number(slider.value),segmentLength(),Number(el('video-fps').value),preview.duration);
+    function planFromControls(singleFrame=false) {
+      const value=el('video-duration').value;
+      return timeline(Number(slider.value),value==='rest' ? value : Number(value),Number(el('video-fps').value),preview.duration,singleFrame);
     }
     function updateRange() {
-      if (!file) { rangeHint.textContent='The animation starts at the playhead.'; return; }
+      if (!sourceReady) {range.textContent='The animation starts at the playhead.';return;}
       try {
-        const plan=planFromControls();
-        rangeHint.textContent=seconds(plan.start)+' – '+seconds(plan.start+plan.duration)+' · '+plan.times.length+' frames';
-      } catch (error) { rangeHint.textContent=error.message; }
+        const plan=planFromControls(true);
+        range.textContent=seconds(plan.start)+' – '+seconds(plan.start+plan.duration)+' · '+plan.times.length+' frames';
+      } catch (error) {range.textContent=error.message;}
     }
-    async function checkMovie() {
-      const check=++capabilityCheck;
-      canMakeMovie=false; movieHelp.hidden=true; controls();
-      if (!file) return;
-      try {
-        const dims=RodeoMp4.dimensions(preview.videoWidth,preview.videoHeight);
-        const supported=await RodeoMp4.supported({...dims,fps:Number(el('video-fps').value)});
-        if (check!==capabilityCheck) return;
-        canMakeMovie=supported;
-      } catch { if (check!==capabilityCheck) return; }
-      if (!canMakeMovie) {
-        movieHelp.textContent='This browser has no H.264 MP4 encoder. You can export a GIF or animated SVG here.';
-        movieHelp.hidden=false;
-      }
-      controls();
-    }
-    function controls() {
-      frameButton.disabled=exportButton.disabled=gifButton.disabled=!file || Boolean(loading) || Boolean(job);
-      movieButton.disabled=exportButton.disabled || !canMakeMovie;
-      slider.disabled=!file || Boolean(loading);
-      stopButton.hidden=!job;
-    }
-    function cancel() {
-      if (!job) return;
-      job.abort(); job=null; controls(); status('Animation canceled.');
+    function setPreset() {
+      prepareMovie();
+      slider.value='0'; el('video-time-value').textContent=seconds(0);
+      el('video-duration').value='rest'; el('video-fps').value='8'; el('video-motion').value='track';
+      el('video-motion-help').textContent='Each agent keeps its emoji and follows its patch of color.';
+      el('still-plate').hidden=true;
     }
     function resetResult() {
-      player.pause(); player.removeAttribute('src'); player.hidden=true;
-      if (lastURL) { player.load(); URL.revokeObjectURL(lastURL); }
-      lastURL=''; result.hidden=true;
-      save.removeAttribute('href'); el('video-animation-preview').removeAttribute('href');
+      player.pause();
+      if (player.hasAttribute('src')) {player.removeAttribute('src');player.load();}
+      player.hidden=play.hidden=share.hidden=result.hidden=true;
+      save.removeAttribute('href'); hint.textContent='';
+      if (outputURL) URL.revokeObjectURL(outputURL);
+      movie=null; filename=''; outputURL='';
+    }
+    function resetExtra() {
+      extra.hidden=true; extraSave.removeAttribute('href');link.removeAttribute('href');
+      if (extraURL) URL.revokeObjectURL(extraURL);
+      extraURL='';
+    }
+    function resetProof() {
+      proof.hidden=true; proof.width=proof.height=1;
+    }
+    function cancel() {
+      if (!job && !loading) return;
+      job?.abort(); loading?.abort(); job=null; loading=null;
+      if (movie) {resetProof();player.hidden=result.hidden=false;}
+      meter.hidden=true; retryButton.hidden=!file;
+      controls(); status(sourceReady ? 'Render canceled. You can reprint the whole video.' : 'Import canceled. You can retry this video.');
     }
     function clear() {
-      cancel(); loading?.abort(); loading=null; scrubbing?.abort(); scrubbing=null;
-      if (sourceURL) { release(preview); if (ownsSourceURL) URL.revokeObjectURL(sourceURL); }
-      ++capabilityCheck; canMakeMovie=false; movieHelp.hidden=true; ownsSourceURL=false;
-      sourceURL=''; file=null; resetResult(); panel.hidden=true; updateRange(); controls();
+      cancel(); scrubbing?.abort(); scrubbing=null;
+      if (url) {release(preview); URL.revokeObjectURL(url);}
+      url=''; file=null; samplePath=''; sourceReady=false;
+      resetResult(); resetExtra(); resetProof(); stage.hidden=panel.hidden=retryButton.hidden=meter.hidden=true;
+      el('still-plate').hidden=false; el('video-options').open=false;
+      updateRange(); controls();
     }
     async function load(next,sampleURL) {
-      if(!next) return;
-      clear(); panel.hidden=false;
+      if (!next) return;
+      clear(); setPreset(); stage.hidden=panel.hidden=false;
       const current=new AbortController();
-      loading=current; controls(); status('Reading local video…');
-      ownsSourceURL=!sampleURL;
-      sourceURL=sampleURL || URL.createObjectURL(next);
+      loading=current; file=next; samplePath=sampleURL || '';
+      el('movie-caption').textContent=next.name;
+      meter.removeAttribute('value'); meter.hidden=false;
+      controls(); status('Reading video…');
       try {
-        await openVideo(preview,sourceURL,current.signal);
-        current.signal.throwIfAborted();
-        file=next; slider.max=String(Math.max(0,Math.ceil(preview.duration*100)/100-.01)); slider.value='0';
-        el('video-time-value').textContent=seconds(0);
-        status(file.name+' · '+seconds(preview.duration));
-        updateRange(); checkMovie();
-        if (sampleURL) { printFrame(preview,next.name); el('sample-source').value='motion'; }
-      } catch(error) {
-        if (!current.signal.aborted) {
-          release(preview); if (ownsSourceURL) URL.revokeObjectURL(sourceURL); sourceURL=''; ownsSourceURL=false;
-          status(error.message);
+        let input=next;
+        if (sampleURL) {
+          // A static host may omit byte ranges. Local Blob URLs stay seekable
+          // through the entire bundled study, just like user-selected files.
+          const response=await fetch(sampleURL,{signal:current.signal});
+          if (!response.ok) throw Error('The ribbon study could not be loaded.');
+          input=await response.blob();
         }
-      } finally { if(loading===current) { loading=null; controls(); } }
+        current.signal.throwIfAborted();
+        url=URL.createObjectURL(input);
+        await openVideo(preview,url,current.signal);
+        current.signal.throwIfAborted();
+        sourceReady=true;
+        slider.max=String(Math.max(0,Math.ceil(preview.duration*100)/100-.01));
+        sourceFrame(preview,next.name,Boolean(sampleURL));
+        updateRange(); loading=null;
+        await render('mp4',true);
+      } catch (error) {
+        if (!current.signal.aborted) {
+          if (url) URL.revokeObjectURL(url);
+          release(preview); url=''; sourceReady=false; meter.hidden=true; retryButton.hidden=false;
+          status(error.message || 'Choose a video that this device can play.');
+        }
+      } finally {if (loading===current) loading=null;controls();}
     }
     async function position(shouldPrint) {
-      cancel(); scrubbing?.abort();
-      if (!file) return;
+      if (!file || job) return;
+      scrubbing?.abort();
       const current=new AbortController(); scrubbing=current;
       const time=Number(slider.value);
       el('video-time-value').textContent=seconds(time); updateRange();
@@ -236,60 +253,117 @@
         current.signal.throwIfAborted();
         if (shouldPrint) {
           printFrame(preview,file.name+' · '+seconds(time));
-          status('Sent '+seconds(time)+' to the press.');
+          el('still-plate').scrollIntoView({block:'start'});
         }
-      } catch(error) { if(!current.signal.aborted) status(error.message); }
-      finally { if(scrubbing===current) scrubbing=null; }
+      } catch (error) {if (!current.signal.aborted) status(error.message);}
+      finally {if (scrubbing===current) scrubbing=null;}
     }
-    async function render(format) {
-      if(!file || job) return;
+    function present(output,format,name) {
+      resetProof();
+      if (format!=='mp4') {
+        resetExtra(); extraURL=URL.createObjectURL(output);
+        link.href=extraSave.href=extraURL;extraSave.download=name;
+        extraSave.textContent='Save '+format.toUpperCase(); extra.hidden=false;
+        if (movie) player.hidden=result.hidden=false;
+        extraSave.click();return;
+      }
+      resetResult(); outputURL=URL.createObjectURL(output);
+      save.href=outputURL; save.download=name; result.hidden=false;
+      movie=output; filename=name;
+      player.muted=true; player.defaultMuted=true; player.playsInline=true;
+      player.hidden=play.hidden=false; player.src=outputURL; player.load();
+      save.textContent='Save to Files';
+      share.hidden=!RodeoPhotos.canShareVideo(movie,filename);
+      hint.textContent=share.hidden
+        ? 'On iPhone, save the MP4 to Files, open it there, then tap Share and Save Video.'
+        : 'Choose Save Video in the share sheet to add the movie to Photos.';
+      play.textContent='Play print';
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) player.play().catch(()=>{});
+    }
+    async function render(format,whole=false) {
+      if (!file || job || loading) return;
+      scrubbing?.abort(); scrubbing=null;
       const current=new AbortController(), {signal}=current;
-      const clip=file, url=sourceURL, decoder=document.createElement('video');
-      let press, writer;
-      decoder.preload='auto'; decoder.muted=true; decoder.playsInline=true;
-      job=current; controls();
+      job=current; controls(); resetProof();
+      if (movie) {player.pause();player.hidden=result.hidden=true;}
+      meter.hidden=false; retryButton.hidden=true;
+      let press,writer;
       try {
-        const plan=planFromControls();
-        status('Preparing '+plan.times.length+' printed frames…');
-        await openVideo(decoder,url,signal);
-        press=await edition(signal,{motion:el('video-motion').value,format});
+        const plan=whole ? timeline(0,'rest',8,preview.duration,true) : planFromControls(format==='mp4');
+        const motion=whole ? 'track' : el('video-motion').value;
+        meter.max=plan.times.length; meter.value=0;
+        status('Preparing '+plan.times.length+' frames. Keep the studio open while it prints.');
+        press=await edition(signal,{motion,format});
         signal.throwIfAborted();
-        writer=format==='svg' ? animation(plan,clip.name,press.metadata) : rasterAnimation(format,plan,press.metadata.paper,signal);
+        const meta=press.metadata;
+        el('movie-caption').textContent=[file.name,meta.agents.toLocaleString('en-US')+' agents',Math.round(meta.scale*100)+'%',seconds(plan.duration)].join(' · ');
+        writer=format==='svg' ? animation(plan,file.name,meta) : rasterAnimation(format,plan,meta.paper,signal);
+        let painted=-Infinity;
         for (const [i,time] of plan.times.entries()) {
-          status('Printing frame '+(i+1)+' of '+plan.times.length+' · '+seconds(time));
-          await seek(decoder,time,signal);
-          const sheet=await press.render(decoder,clip.name+' · '+seconds(time));
+          await seek(preview,time,signal);
+          const sheet=await press.render(preview,file.name+' · '+seconds(time));
           signal.throwIfAborted();
+          if (sheet instanceof HTMLCanvasElement && performance.now()-painted>=350) {
+            // The monitor is small. The encoder always receives the original print canvas.
+            const ratio=Math.min(1,640/Math.max(sheet.width,sheet.height));
+            const w=Math.max(1,Math.round(sheet.width*ratio)),h=Math.max(1,Math.round(sheet.height*ratio));
+            if (proof.width!==w || proof.height!==h) {proof.width=w;proof.height=h;}
+            proof.getContext('2d').drawImage(sheet,0,0,w,h);proof.hidden=false;painted=performance.now();
+          }
           await writer.add(sheet,i);
-          // Let the status update and cancellation through between frames.
+          signal.throwIfAborted();
+          meter.value=i+1;
+          status('Printed '+(i+1)+' of '+plan.times.length+' frames · '+seconds(time));
           await new Promise(resolve=>setTimeout(resolve,0));
         }
-        signal.throwIfAborted();
+        status('Finishing '+format.toUpperCase()+'…');
         const output=await writer.blob();
         signal.throwIfAborted();
-        resetResult(); lastURL=URL.createObjectURL(output);
-        const stem=clip.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70)||'clip';
-        save.href=lastURL; save.download=stem+'-raster-rodeo-'+fixed(plan.start)+'s.'+format;
-        save.textContent='Save '+format.toUpperCase();
-        el('video-animation-preview').href=lastURL; result.hidden=false;
-        if (format==='mp4') { player.src=lastURL; player.hidden=false; }
-        status(plan.times.length+' printed frames · '+seconds(plan.duration)+' · '+plan.fps+' fps.');
-        save.click();
-      } catch(error) { if(!signal.aborted) status(error.message||'The clip could not be printed.'); }
-      finally { writer?.close?.(); press?.close(); release(decoder); if(job===current) {job=null;controls();} }
+        const stem=file.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70)||'clip';
+        present(output,format,stem+'-raster-rodeo-'+fixed(plan.start)+'s.'+format);
+        status('Ready · '+plan.times.length+' frames · '+seconds(plan.duration)+' · '+plan.fps+' fps.');
+        // Leave the source monitor on the frame selected in the advanced controls.
+        preview.currentTime=Number(slider.value);
+      } catch (error) {
+        if (!signal.aborted) {if (movie) {resetProof();player.hidden=result.hidden=false;} retryButton.hidden=false;status(error.message||'The clip could not be printed.');}
+      } finally {
+        writer?.close?.(); press?.close();
+        if (job===current) {job=null;meter.hidden=true;controls();}
+      }
     }
-    el('video-file').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; load(f); });
+    el('video-file').addEventListener('change',event=>{
+      const f=event.target.files[0];event.target.value='';load(f);
+    });
+    stopButton.addEventListener('click',cancel);
+    retryButton.addEventListener('click',()=>{
+      if (file) load(file,samplePath);
+    });
+    play.addEventListener('click',()=>{
+      if (player.paused) {
+        if (player.ended) player.currentTime=0;
+        player.play().catch(()=>{hint.textContent='Try the native play control, or open the MP4 using Save to Files.';});
+      } else player.pause();
+    });
+    player.addEventListener('play',()=>{play.textContent='Pause print';});
+    player.addEventListener('pause',()=>{play.textContent=player.ended?'Replay print':'Play print';});
+    player.addEventListener('ended',()=>{play.textContent='Replay print';});
+    player.addEventListener('error',()=>{
+      if (movie && player.hasAttribute('src')) hint.textContent='This player could not open the movie. Use Save to Photos or Save to Files to open the MP4.';
+    });
+    share.addEventListener('click',async()=>{
+      if (!movie) return;
+      const sharedMovie=movie;
+      const outcome=await RodeoPhotos.shareVideo(movie,filename);
+      if (movie===sharedMovie && outcome==='unavailable') hint.textContent='Save to Files, open the MP4 in Files, then tap Share and Save Video.';
+    });
     slider.addEventListener('input',()=>position(false));
     frameButton.addEventListener('click',()=>position(true));
-    exportButton.addEventListener('click',()=>render('svg')); gifButton.addEventListener('click',()=>render('gif'));
-    movieButton.addEventListener('click',()=>render('mp4'));
-    stopButton.addEventListener('click',cancel);
+    movieButton.addEventListener('click',()=>render('mp4'));gifButton.addEventListener('click',()=>render('gif'));
+    svgButton.addEventListener('click',()=>render('svg'));
     for (const id of ['video-duration','video-fps','video-motion']) el(id).addEventListener('change',()=>{
-      cancel(); updateRange();
-      if (id==='video-fps') checkMovie();
+      cancel();updateRange();
       if (id==='video-motion') el('video-motion-help').textContent=el(id).value==='track'
-        ? 'Each agent keeps its emoji and follows its patch of color.'
-        : 'Run a fresh auction and choose emoji again for each frame.';
+        ? 'Each agent keeps its emoji and follows its patch of color.' : 'Run a fresh auction and choose emoji again for each frame.';
     });
     controls();
     return {clear,load,cancel,loadSample:()=>load({name:'Ribbon current'},'assets/ribbon-current.mp4')};

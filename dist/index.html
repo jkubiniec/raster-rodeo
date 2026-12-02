@@ -32,7 +32,7 @@
       <img class="rodeo-horse" src="assets/rodeo-horse.png" alt="">
     </div>
     <nav class="studio-nav" aria-label="Studio views">
-      <a class="watch-link" href="#shared-heading">Print studio</a>
+      <a class="watch-link" href="#print-studio">Print studio</a>
       <a class="emoji-only" href="#emoji-heading">Emoji teams</a>
       <a class="vector-only" href="#proofs-heading">Compare proofs</a>
       <a href="https://github.com/jkubiniec/raster-rodeo#gallery">Gallery</a>
@@ -55,7 +55,32 @@
 
   <main>
     <div class="workspace">
-      <section class="plate-section" aria-labelledby="shared-heading">
+      <section id="print-studio" class="plate-section" aria-label="Print studio">
+        <section id="movie-stage" aria-labelledby="movie-heading" hidden>
+          <div class="section-top"><h2 id="movie-heading">Moving print</h2></div>
+          <p id="movie-caption" class="plate-note"></p>
+          <canvas id="movie-proof" hidden aria-label="Current printed frame"></canvas>
+          <video id="video-printed-preview" controls muted playsinline webkit-playsinline preload="auto" hidden aria-label="Finished emoji movie"></video>
+          <p id="video-status" role="status"></p>
+          <progress id="video-progress" aria-label="Movie rendering progress" hidden></progress>
+          <div class="video-buttons">
+            <button type="button" class="inspect-action" id="cancel-video-print" hidden>Cancel render</button>
+            <button type="button" class="inspect-action" id="retry-video-print" hidden>Reprint whole video</button>
+          </div>
+          <div id="video-result" hidden>
+            <div class="video-buttons">
+              <button id="play-video-print" class="play-action" type="button" hidden>Play print</button>
+              <button id="save-video-photo" class="play-action" type="button" hidden>Save to Photos</button>
+              <a id="download-video-print" download>Save to Files</a>
+            </div>
+            <p id="movie-save-hint" class="video-help"></p>
+          </div>
+          <div id="video-extra-result" class="video-buttons" hidden>
+            <a id="video-animation-preview" target="_blank" rel="noopener">Preview animation</a>
+            <a id="download-video-animation" download>Save animation</a>
+          </div>
+        </section>
+        <div id="still-plate">
         <div class="section-top">
           <h2 id="shared-heading">Shared plate</h2>
           <button class="inspect-action" type="button" id="inspect-shared" aria-haspopup="dialog">Inspect print</button>
@@ -102,14 +127,15 @@
         <p id="move-info" class="move-info"></p>
         <div class="plate-tuning">
           <div class="tuning-control">
-            <div class="scale-label"><label for="mark-scale"><span class="emoji-only">Emoji scale</span><span class="vector-only">Shape scale</span></label><output id="mark-scale-value" for="mark-scale">170%</output></div>
-            <input id="mark-scale" type="range" min="50" max="300" value="170" step="1">
+            <div class="scale-label"><label for="mark-scale"><span class="emoji-only">Emoji scale</span><span class="vector-only">Shape scale</span></label><output id="mark-scale-value" for="mark-scale">285%</output></div>
+            <input id="mark-scale" type="range" min="50" max="300" value="285" step="1">
           </div>
           <div class="tuning-control teams-only vector-only">
             <div class="scale-label"><label for="tile-overlap">Shape overlap</label><output id="tile-overlap-value" for="tile-overlap">55%</output></div>
             <input id="tile-overlap" type="range" min="0" max="100" value="55" step="1" aria-describedby="overlap-help">
           </div>
           <div class="tuning-note vector-only"><span class="teams-only" id="overlap-help">Bring neighboring vectors into contact to mix their inks.</span><a class="proof-watch" href="#mark-heading">Choose shapes</a></div>
+        </div>
         </div>
       </section>
 
@@ -136,13 +162,14 @@
           </label>
         </div>
         <section id="video-tools" aria-labelledby="video-heading" hidden>
-          <h3 id="video-heading">Video source</h3>
+          <h3 id="video-heading">Source frame</h3>
           <video id="video-preview" muted playsinline preload="auto" aria-label="Selected source frame"></video>
+          <details id="video-options"><summary>More video options</summary>
           <div class="scale-label"><label for="video-time">Source time</label><output id="video-time-value" for="video-time">0.00 s</output></div>
           <input type="range" id="video-time" min="0" max="0" value="0" step="0.01">
           <button id="print-video-frame" class="inspect-action" type="button" disabled>Print this frame</button>
           <div class="setting-inputs video-settings">
-            <label for="video-duration">Segment length<select id="video-duration"><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="rest">To end of video</option></select></label>
+            <label for="video-duration">Segment length<select id="video-duration"><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="rest" selected>To end of video</option></select></label>
             <label for="video-fps">Frame rate<select id="video-fps"><option value="2">2 fps</option><option value="4">4 fps</option><option value="8" selected>8 fps</option><option value="12">12 fps</option><option value="24">24 fps</option></select></label>
           </div>
           <div class="setting-inputs video-motion emoji-only">
@@ -151,14 +178,11 @@
           </div>
           <p class="video-help" id="video-range">The animation starts at the playhead.</p>
           <div class="video-buttons">
-            <button type="button" class="inspect-action" id="export-video-mp4" aria-describedby="video-mp4-help" disabled>Export MP4</button>
+            <button type="button" class="inspect-action" id="export-video-mp4" disabled>Export MP4</button>
             <button type="button" class="inspect-action" id="export-video-print" disabled>Export animated SVG</button>
             <button type="button" class="inspect-action" id="export-video-gif" disabled>Export video GIF</button>
-            <button type="button" class="inspect-action" id="cancel-video-print" hidden>Cancel render</button>
           </div>
-          <p id="video-mp4-help" class="video-help" hidden></p>
-          <p id="video-status" role="status"></p>
-          <div id="video-result" hidden><video id="video-printed-preview" controls playsinline loop hidden aria-label="Finished MP4 print"></video><a id="video-animation-preview" target="_blank" rel="noopener">Preview animated print</a> · <a id="download-video-print" download>Save SVG</a></div>
+          </details>
         </section>
         <div class="desk-marks"><span class="field-label">Artwork</span><a class="proof-watch emoji-only" href="#emoji-heading">Pick emoji teams</a><a class="proof-watch vector-only" href="#mark-heading">Choose shapes</a></div>
         <div class="settings">
@@ -167,7 +191,7 @@
               <select id="population">
                 <option value="4">4</option><option value="30">30</option>
                 <option value="300">300</option><option value="1000">1,000</option>
-                <option value="3000" selected>3,000</option><option value="10000">10,000</option>
+                <option value="3000">3,000</option><option value="10000" selected>10,000</option>
               </select>
             </label>
             <label for="seed">Seed
