@@ -1,6 +1,6 @@
-// Track the printed pigments in a video without running a new auction. Connected
-// color patches carry the agents' relative positions through translation, scale
-// and rotation. A covered patch can disappear without losing its assigned glyphs.
+// Each printed agent keeps its own trajectory and shares motion evidence with
+// nearby agents on similar surfaces. Connected pigments supply absolute
+// anchors for flat shapes, occlusion recovery and abrupt shot changes.
 (() => {
   'use strict';
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -32,15 +32,17 @@
       }
     }
     const [red,green,blue]=channels;
+    let solid=0;
     for(let j=0;j<n;j++)if(weight[j]){
       red[j]/=weight[j];green[j]/=weight[j];blue[j]/=weight[j];
+      if(weight[j]>12*sx*sy)solid++;
     }
     const parts=[],buckets=Array.from({length:64},()=>[]);
     const queue=new Int32Array(n);
     for (let first=0;first<n;first++) {
       if (!weight[first] || labels[first]!==-1) continue;
       const id=parts.length, seedR=red[first],seedG=green[first],seedB=blue[first];
-      let tail=1,total=0,xsum=0,ysum=0,xx=0,yy=0,xy=0,r=0,g=0,b=0;
+      let tail=1,total=0,xsum=0,ysum=0,xx=0,yy=0,xy=0,r=0,g=0,b=0,colorEnergy=0;
       queue[0]=first;labels[first]=id;
       const enqueue=j=>{
         if (labels[j]!==-1 || !weight[j] || difference(red[j],green[j],blue[j],seedR,seedG,seedB)>36**2) return;
@@ -50,12 +52,14 @@
         const j=queue[h], col=j%cols, row=(j/cols)|0, x=(col+.5)*sx, y=(row+.5)*sy, w=weight[j];
         total+=w;xsum+=w*x;ysum+=w*y;xx+=w*x*x;yy+=w*y*y;xy+=w*x*y;
         r+=w*red[j];g+=w*green[j];b+=w*blue[j];
+        colorEnergy+=w*(red[j]*red[j]+green[j]*green[j]+blue[j]*blue[j]);
         if(col)enqueue(j-1);if(col+1<cols)enqueue(j+1);
         if(row)enqueue(j-cols);if(row+1<rows)enqueue(j+cols);
       }
       const x=xsum/total,y=ysum/total,a=Math.max(0,xx/total-x*x),c=Math.max(0,yy/total-y*y),cross=xy/total-x*y;
       const gap=Math.hypot(a-c,2*cross), angle=.5*Math.atan2(2*cross,a-c);
-      const part={id,x,y,mass:total,units:tail,rgb:[r/total,g/total,b/total],angle,
+      const spread=Math.sqrt(Math.max(0,(colorEnergy/total-(r*r+g*g+b*b)/(total*total))/3));
+      const part={id,x,y,mass:total,units:tail,rgb:[r/total,g/total,b/total],angle,spread,
         anisotropy:gap/Math.max(1,a+c),radius:Math.max(step,Math.sqrt(a+c)),
         major:Math.sqrt(Math.max(step*step/8,(a+c+gap)/2)),minor:Math.sqrt(Math.max(step*step/8,(a+c-gap)/2))};
       parts.push(part);buckets[key(...part.rgb)].push(part);
@@ -70,7 +74,7 @@
       }
       return null;
     }
-    return {at,nearest,step,parts,buckets,mass};
+    return {at,nearest,step,parts,buckets,mass,weight,channels,cols,rows,sx,sy,paper:1-solid/n};
   }
 
   function sourcePixel(source,x,y) {
@@ -95,8 +99,47 @@
     return true;
   }
 
+  // A small spatial fingerprint recognizes a return to the original shot.
+  // Four subcell samples reduce codec noise without discarding feature layout.
+  function loopDetector(source) {
+    const {width,height,rgba}=source, columns=Math.min(48,width),rows=Math.min(32,height);
+    const locations=new Uint32Array(columns*rows*4), home=new Float32Array(columns*rows*3);
+    for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+      const cell=row*columns+col;
+      for(let tap=0;tap<4;tap++){
+        const x=Math.floor((col+(.25+.5*(tap&1)))*width/columns);
+        const y=Math.floor((row+(.25+.5*(tap>>1)))*height/rows);
+        const i=4*(y*width+x);locations[cell*4+tap]=i;
+        for(let c=0;c<3;c++)home[3*cell+c]+=(255-(255-rgba[i+c])*rgba[i+3]/255)*.25;
+      }
+    }
+    let departed=false;
+    return function returned(pixels) {
+      let sum=0,strong=0;
+      for(let cell=0;cell<columns*rows;cell++){
+        let r=0,g=0,b=0;
+        for(let k=cell*4;k<cell*4+4;k++){
+          const i=locations[k],alpha=pixels[i+3]/255;
+          r+=255-(255-pixels[i])*alpha;g+=255-(255-pixels[i+1])*alpha;b+=255-(255-pixels[i+2])*alpha;
+        }
+        const d=Math.max(Math.abs(r*.25-home[3*cell]),Math.abs(g*.25-home[3*cell+1]),Math.abs(b*.25-home[3*cell+2]));
+        sum+=d;if(d>10)strong++;
+      }
+      const cells=columns*rows;
+      if(sum>cells*5 || strong>cells*.08) departed=true;
+      else if(departed && sum<cells*1.65 && strong<Math.max(2,cells*.012)) {
+        departed=false;
+        return true;
+      }
+      return false;
+    };
+  }
+
   function start(source, placements) {
-    const first=field(source), {width,height}=source;
+    const flowEngine=globalThis.PlateEmojiFlow;
+    if (!flowEngine) throw Error('The local optical-flow module is required for video tracking.');
+    let previousFlow=flowEngine.prepare(source);
+    const first=field(source), {width,height}=source, returnedHome=loopDetector(source);
     const tracks=new Map();
     const anchors=placements.map(pose=>{
       const part=first.nearest(pose.x,pose.y);
@@ -107,9 +150,11 @@
       }
       const track=tracks.get(part.id);track.count++;
       const x=pose.x-part.x,y=pose.y-part.y,c=Math.cos(part.angle),s=Math.sin(part.angle);
-      return {track,u:x*c+y*s,v:y*c-x*s,tone:Math.max(.015,sourcePixel(source,pose.x,pose.y).tone)};
+      return {track,u:x*c+y*s,v:y*c-x*s};
     });
     const roster=[...tracks.values()].sort((a,b)=>b.count-a.count || a.base.id-b.base.id);
+    const flatPopulation=roster.reduce((n,t)=>n+(t.base.units>=5 && t.base.spread<1.8 ? t.count:0),0);
+    let missed=0, framesSinceParts=0;
     let previousMass=first.mass, previousPixels=source.rgba, previousPoses=placements;
 
     // Candidate search uses a spatial prediction, local samples and a bounded
@@ -166,52 +211,356 @@
         t.rgb=p.rgb;t.missed=0;
       }
       if(grid.mass>0)previousMass=grid.mass;
+      return cut;
     }
+    const count=placements.length;
+    function poseHistory() {
+      return {x:new Float64Array(count),y:new Float64Array(count),angle:new Float64Array(count),
+        logSize:new Float64Array(count),vx:new Float32Array(count),vy:new Float32Array(count),
+        pigment:new Uint32Array(count),missing:new Uint16Array(count)};
+    }
+    let old=poseHistory(), next=poseHistory();
+    const initialTone=new Float32Array(count);
+    for(let i=0;i<count;i++){
+      const p=placements[i], pixel=sourcePixel(source,p.x,p.y);
+      old.x[i]=p.x;old.y[i]=p.y;initialTone[i]=Math.max(.015,pixel.tone);
+      old.pigment[i]=(pixel.rgb[0]<<16)|(pixel.rgb[1]<<8)|pixel.rgb[2];
+    }
+    const initialPigments=old.pigment.slice();
+    // Fixed-capacity spatial buckets prevent even coincident agents from
+    // introducing an all-pairs pass. Each slot keeps its most reliable vote.
+    const cellSize=clamp(Math.sqrt(width*height/Math.max(1,count))*2.4,5,Math.max(7,Math.max(width,height)/12));
+    const columns=Math.ceil(width/cellSize),rows=Math.ceil(height/cellSize),slots=6;
+    const voters=new Int32Array(columns*rows*slots);
+    const proposal={dx:new Float32Array(count),dy:new Float32Array(count),weight:new Float32Array(count),
+      logSize:new Float32Array(count),angle:new Float32Array(count),a:new Float32Array(count),b:new Float32Array(count)};
+    const scratch={};
+    const rgbDifference=(packed,r,g,b)=>difference(packed>>>16,packed>>8&255,packed&255,r,g,b);
+    function pixelAt(x,y) {
+      return x>=0&&y>=0&&x<width&&y<height ? 4*(Math.floor(y)*width+Math.floor(x)) : -1;
+    }
+    function collectVotes(flow,pixels) {
+      voters.fill(-1);
+      let reliable=0;
+      for(let i=0;i<count;i++){
+        proposal.weight[i]=0;
+        if(old.missing[i]) continue;
+        const x=old.x[i],y=old.y[i];
+        const q=flow.sample(x,y,scratch);
+        if(!(q.confidence>.035)) continue;
+        const pixel=pixelAt(x+q.dx,y+q.dy);
+        if(pixel<0 || !pixels[pixel+3]) continue;
+        const error=rgbDifference(old.pigment[i],pixels[pixel],pixels[pixel+1],pixels[pixel+2]);
+        const confidence=q.confidence/(1+error/(52*52));
+        if(confidence<.035) continue;
+        const scale=clamp(q.scale,.70,1.40),angle=clamp(q.angle,-.55,.55);
+        proposal.dx[i]=q.dx; proposal.dy[i]=q.dy; proposal.weight[i]=confidence;
+        proposal.logSize[i]=Math.log(scale);proposal.angle[i]=angle;
+        proposal.a[i]=scale*Math.cos(angle)-1;proposal.b[i]=scale*Math.sin(angle);
+        if(confidence>.27) reliable++;
+        const bucket=(Math.floor(y/cellSize)*columns+Math.floor(x/cellSize))*slots;
+        const slot=bucket+((Math.imul(i+1,0x9e3779b1)>>>12)%slots),other=voters[slot];
+        if(other<0 || confidence>proposal.weight[other]) voters[slot]=i;
+      }
+      return reliable;
+    }
+
+    // Vote at the receiving agent's position. A neighbor's rotation and zoom
+    // therefore predict a different displacement for each nearby agent.
+    function consensus(i,pixels,out) {
+      const x=old.x[i],y=old.y[i],own=proposal.weight[i],pigment=old.pigment[i];
+      const column=Math.floor(x/cellSize),row=Math.floor(y/cellSize);
+      const dx=proposal.dx[i],dy=proposal.dy[i];
+      const weightOwn=own>0 ? own*own*(own>.55?4.0:1.8) : 0;
+      let w=weightOwn, sumX=w*dx,sumY=w*dy,sz=w*proposal.logSize[i],ang=w*proposal.angle[i];
+      let supporters=0;
+      const limit=cellSize*cellSize*2.25;
+      // Strong independent evidence only needs its own cell's corroboration.
+      // Weakly textured agents can consult the eight surrounding cells too.
+      const reach=own>=.55 ? 0 : 1;
+      for(let yy=Math.max(0,row-reach);yy<=Math.min(rows-1,row+reach);yy++){
+        for(let xx=Math.max(0,column-reach);xx<=Math.min(columns-1,column+reach);xx++){
+          const start=(yy*columns+xx)*slots;
+          for(let k=start;k<start+slots;k++){
+            const j=voters[k];if(j<0 || j===i) continue;
+            const ox=x-old.x[j],oy=y-old.y[j],distance=ox*ox+oy*oy;
+            if(distance>limit) continue;
+            const color=old.pigment[j];
+            const appearance=rgbDifference(pigment,color>>>16,color>>8&255,color&255);
+            if(appearance>56*56) continue;
+            const vx=proposal.dx[j]+proposal.a[j]*ox-proposal.b[j]*oy;
+            const vy=proposal.dy[j]+proposal.b[j]*ox+proposal.a[j]*oy;
+            const disagreement=(vx-dx)**2+(vy-dy)**2;
+            const tolerance=Math.max(1,cellSize*.32);
+            if(own>.23 && disagreement>tolerance*tolerance*3) continue;
+            const pixel=pixelAt(x+vx,y+vy);
+            if(pixel<0) continue;
+            const error=rgbDifference(pigment,pixels[pixel],pixels[pixel+1],pixels[pixel+2]);
+            // Prior color and forward appearance both guard motion boundaries.
+            const support=proposal.weight[j]**2*(1-distance/limit)/
+              ((1+appearance/410)*(1+error/520)*(1+own*disagreement/(tolerance*tolerance)));
+            if(support<.012)continue;
+            supporters+=support;
+            w+=support;sumX+=support*vx;sumY+=support*vy;
+            sz+=support*proposal.logSize[j];ang+=support*proposal.angle[j];
+          }
+        }
+      }
+      out.weight=Math.max(own,Math.min(.85,supporters*.85));
+      if(w>0){out.dx=sumX/w;out.dy=sumY/w;out.logSize=sz/w;out.angle=ang/w;}
+      else {out.dx=out.dy=out.logSize=out.angle=0;}
+    }
+
     function initialGeometry() {
-      const buffer=new Float64Array(placements.length*4);
+      const buffer=new Float64Array(count*4);
       for(const [i,p] of placements.entries()) buffer.set([p.x,p.y,p.size,p.angle],i*4);
       return buffer;
     }
-    // The worker returns this same buffer after each raster frame. SVG export
-    // keeps the richer source RGB and per-agent scale for its inspection data.
+    // Sparse subjects can fold and reveal ink faster than point trajectories
+    // spread. Count the actual marks on each source cell, then let crowded
+    // neighbors move toward nearby unclaimed ink of the same pigment.
+    const sparse=first.paper>.35 && count>=96;
+    const occupancy=new Int32Array(sparse?first.weight.length:0);
+    const demand=new Float32Array(occupancy.length);
+    let densityFrame=0;
+    function balance(grid,pixels) {
+      const {cols,rows,sx,sy,weight,channels}=grid;
+      const [red,green,blue]=channels,area=sx*sy;
+      const cellAt=(x,y)=>Math.floor(y/sy)*cols+Math.floor(x/sx);
+      occupancy.fill(0);
+      let mass=0,available=0;
+      for(let i=0;i<weight.length;i++){
+        // A dark-edge cell has less printable area than a solid cell of
+        // equal pigment. Estimate its covered fraction from ink-weighted RGB.
+        const shade=255-(.2126*red[i]+.7152*green[i]+.0722*blue[i]);
+        const fraction=Math.min(1,weight[i]/(area*Math.max(1,shade)));
+        demand[i]=shade>10 ? fraction*Math.sqrt(shade) : 0;
+        mass+=demand[i];
+      }
+      if(!mass) return;
+      for(let i=0;i<count;i++){
+        if(next.missing[i])continue;
+        const c=cellAt(next.x[i],next.y[i]);occupancy[c]++;
+        if(demand[c]>0)available++;
+      }
+      const normal=available/mass;
+      for(let i=0;i<demand.length;i++)demand[i]*=normal;
+      const frame=densityFrame++;
+      for(let n=0;n<count;n++){
+        // Rotate a stable traversal to give every crowded mark a turn.
+        const i=(n+frame*149)%count,t=anchors[i]?.track;
+        if(!t || (t.base.units>=5 && t.base.spread<1.8)) continue;
+        const missing=next.missing[i];
+        if(missing && !old.missing[i])continue;
+        const x=next.x[i],y=next.y[i],cx=Math.floor(x/sx),cy=Math.floor(y/sy),c=cy*cols+cx;
+        const crowded=occupancy[c]>Math.max(2,demand[c]*1.12+.35);
+        const part=t.part, anchor=anchors[i];
+        const rgb=missing ? old.pigment[i] : next.pigment[i];
+        const r=rgb>>>16,g=rgb>>8&255,b=rgb&255;
+        if(255-(.2126*r+.7152*g+.0722*b)<12)continue;
+        const compatible=part && difference(r,g,b,part.rgb[0],part.rgb[1],part.rgb[2])<52*52;
+        // Surface boundaries provide a long-lived size reference for sparse
+        // pigments. A genuinely enlarging surface increases that reference.
+        if(!missing && compatible){
+          const ref=.5*Math.log(t.sx*t.sy);
+          const delta=ref-next.logSize[i];
+          next.logSize[i]+=clamp(delta,-.2,.2)*(crowded?.32:.11);
+        }
+        if(!missing && !crowded)continue;
+        const ax=compatible?t.x+anchor.u*t.sx*t.cos-anchor.v*t.sy*t.sin:x;
+        const ay=compatible?t.y+anchor.u*t.sx*t.sin+anchor.v*t.sy*t.cos:y;
+        let best=-1,score=0,bx=0,by=0;
+        function check(xx,yy){
+          if(xx<0||yy<0||xx>=cols||yy>=rows)return;
+          const j=yy*cols+xx,need=demand[j];
+          if(need<.40||j===c&&!missing)return;
+          const gap=(need-occupancy[j])/(1+need);
+          if(gap<.16)return;
+          const err=difference(r,g,b,red[j],green[j],blue[j]);
+          if(err>52*52)return;
+          const dx=xx-cx,dy=yy-cy;
+          const candidate=gap/(1+err/650+.032*(dx*dx+dy*dy));
+          if(candidate<=score)return;
+          // Stable offsets distribute marks inside the cell without flicker.
+          const mix=Math.imul(i+1,0x9e3779b1)>>>0;
+          const tx=(xx+.14+.72*(mix&255)/255)*sx,ty=(yy+.14+.72*(mix>>>16&255)/255)*sy;
+          const pixel=pixelAt(tx,ty);
+          if(pixel<0 || !pixels[pixel+3] || difference(r,g,b,pixels[pixel],pixels[pixel+1],pixels[pixel+2])>64*64)return;
+          score=candidate;best=j;bx=tx;by=ty;
+        }
+        // Search four short rings in a deterministic, staggered order.
+        for(let radius=1;radius<=5;radius++){
+          const phase=(i+frame+radius)&3,skew=((i*7+frame)%3)-1;
+          for(let side=0;side<4;side++){
+            const v=(side+phase)&3;
+            check(cx+(v===0?radius:v===1?-radius:skew),cy+(v===2?radius:v===3?-radius:skew));
+          }
+        }
+        if(compatible){
+          const xx=Math.floor(ax/sx),yy=Math.floor(ay/sy);
+          check(xx,yy);check(xx+1,yy);check(xx-1,yy);check(xx,yy+1);check(xx,yy-1);
+        }
+        if(best<0)continue;
+        if(!missing){
+          // Never walk a visible agent across a paper gap. The correction is
+          // bounded in source pixels and does not change the agent's identity.
+          const dx=bx-x,dy=by-y,d=Math.hypot(dx,dy),step=Math.min(1,grid.step*.85/Math.max(.01,d));
+          bx=x+dx*step;by=y+dy*step;
+          const mid=pixelAt((x+bx)*.5,(y+by)*.5);
+          if(mid<0||difference(r,g,b,pixels[mid],pixels[mid+1],pixels[mid+2])>55*55)continue;
+        }
+        const pixel=pixelAt(bx,by);
+        if(pixel<0||!pixels[pixel+3]||difference(r,g,b,pixels[pixel],pixels[pixel+1],pixels[pixel+2])>60*60)continue;
+        const target=cellAt(bx,by);
+        if(!missing && target!==c && occupancy[target]>demand[target]+1)continue;
+        if(!missing)occupancy[c]--;
+        occupancy[target]++;
+        next.x[i]=bx;next.y[i]=by;next.missing[i]=0;
+        next.pigment[i]=(pixels[pixel]<<16)|(pixels[pixel+1]<<8)|pixels[pixel+2];
+        // Keep optical velocity separate from the spacing correction.
+        if(missing){
+          missed--;next.vx[i]=next.vy[i]=0;
+          if(compatible){next.logSize[i]=.5*Math.log(t.sx*t.sy);next.angle[i]=t.heading;}
+        }
+      }
+    }
+    const vote={};
     function update(frame, geometry) {
       if(frame.width!==width || frame.height!==height)throw Error('Video frame dimensions changed.');
       if(frame.rgba?.length!==previousPixels.length)throw Error('Tracking needs a complete RGBA frame.');
       if(unchanged(previousPixels,frame.rgba))return true;
-      const grid=field(frame);
-      associate(grid);
-      previousPixels=frame.rgba;
-      if(!geometry) previousPoses=new Array(placements.length).fill(null);
-      for(const track of roster) {
-        const theta=track.base.angle+track.heading;
-        track.cos=Math.cos(theta); track.sin=Math.sin(theta);
-        track.degrees=track.heading*180/Math.PI;
-      }
-      const pixels=frame.rgba;
-      for(let i=0;i<placements.length;i++){
-        const slot=i*4;
-        if(geometry) geometry[slot+2]=0;
-        const a=anchors[i],t=a?.track,p=t?.part;
-        if(!p)continue;
-        const x=t.x+a.u*t.sx*t.cos-a.v*t.sy*t.sin,y=t.y+a.u*t.sx*t.sin+a.v*t.sy*t.cos;
-        if(x<0||x>=width||y<0||y>=height)continue;
-        const pixel=4*(Math.floor(y)*width+Math.floor(x));
-        const r=pixels[pixel],g=pixels[pixel+1],b=pixels[pixel+2];
-        const tone=(255-.2126*r-.7152*g-.0722*b)*pixels[pixel+3]/65025;
-        // A different pigment at the predicted location is an occluder. Do not
-        // drag the hidden stamp onto the front object's nearest visible edge.
-        if(tone<.003 || difference(r,g,b,...p.rgb)>84**2)continue;
-        const base=placements[i];
-        const gain=clamp(Math.sqrt(t.sx*t.sy*tone/a.tone),.25,3.5);
-        const angle=base.angle+t.degrees,rad=angle*Math.PI/180;
-        const room=2*Math.min(x,width-x,y,height-y)/(Math.abs(Math.cos(rad))+Math.abs(Math.sin(rad)));
-        const size=Math.min(room,base.size*gain);
-        if(geometry) {
-          geometry[slot]=x; geometry[slot+1]=y; geometry[slot+2]=size; geometry[slot+3]=angle;
-        } else {
-          previousPoses[i]={index:base.index,x,y,size,angle,scale:base.scale*gain,rgb:[r,g,b]};
+      const pixels=frame.rgba,currentFlow=flowEngine.prepare(frame);
+      // On an actual loop closure we know every stamp's location directly.
+      // Restoring that measured keyframe avoids accumulated integration drift.
+      if(returnedHome(pixels)){
+        for(let i=0;i<count;i++){
+          const base=placements[i],slot=4*i;
+          old.x[i]=base.x;old.y[i]=base.y;old.angle[i]=old.logSize[i]=old.vx[i]=old.vy[i]=old.missing[i]=0;
+          old.pigment[i]=initialPigments[i];
+          if(geometry){geometry[slot]=base.x;geometry[slot+1]=base.y;geometry[slot+2]=base.size;geometry[slot+3]=base.angle;}
         }
+        for(const t of roster){
+          t.x=t.base.x;t.y=t.base.y;t.sx=t.sy=1;t.heading=t.vx=t.vy=t.missed=0;
+          t.rgb=t.base.rgb;t.mass=t.base.mass;t.part=t.base;
+        }
+        previousMass=first.mass;previousPixels=pixels;previousFlow=currentFlow;
+        previousPoses=placements;missed=framesSinceParts=densityFrame=0;
+        return false;
       }
+      const flow=flowEngine.solve(previousFlow,currentFlow),reliable=collectVotes(flow,pixels);
+      // In strongly textured shots most agents have a direct local observation.
+      // Refresh absolute pigment anchors periodically or promptly after a loss;
+      // a flat subject's boundary remains a frame-by-frame source of evidence.
+      const sparseRecovery=sparse && flow.cameraConfidence<.50;
+      const recover=sparseRecovery || flatPopulation>count*.05 || reliable<count*.54 || missed>count*.065 ||
+        ++framesSinceParts>=12 || (missed>0 && framesSinceParts>=4);
+      const grid=recover ? field(frame) : null;
+      const cut=grid ? associate(grid) && reliable<count*.20 : false;
+      if(grid) framesSinceParts=0;
+      missed=0;
+      previousFlow=currentFlow;previousPixels=pixels;
+      if(!geometry) previousPoses=new Array(count).fill(null);
+      if(grid) for(const t of roster) {
+        const theta=t.base.angle+t.heading;
+        t.cos=Math.cos(theta);t.sin=Math.sin(theta);
+      }
+      for(let i=0;i<count;i++){
+        const slot=i*4,base=placements[i],anchor=anchors[i],t=anchor?.track,part=grid && t?.part;
+        if(geometry) geometry[slot+2]=0;
+        const priorX=old.x[i],priorY=old.y[i],rgb=old.pigment[i];
+        let x=priorX,y=priorY,logSize=old.logSize[i],heading=old.angle[i];
+        let ink=-1,fromAnchor=false;
+        // Large uniform pigments lack interior texture. Their measured boundary
+        // supplies a precise pose and keeps a partially covered region coherent.
+        const uniform=part && t.base.units>=5 && t.base.spread<1.8 && part.spread<4;
+        // Keep a stable subset of each sparse pigment tied to its measured
+        // shape boundary. The surrounding flow-tracked marks can then follow
+        // local texture while those guides also cover newly revealed ink.
+        let scaffold=false;
+        if(sparseRecovery && part && (Math.imul(i+1,0x9e3779b1)>>>29)<4) {
+          const hx=t.x+anchor.u*t.sx*t.cos-anchor.v*t.sy*t.sin, hy=t.y+anchor.u*t.sx*t.sin+anchor.v*t.sy*t.cos;
+          const hp=pixelAt(hx,hy);
+          scaffold=hp>=0 && pixels[hp+3]>200 && difference(pixels[hp],pixels[hp+1],pixels[hp+2],part.rgb[0],part.rgb[1],part.rgb[2])<48**2;
+        }
+        if(!cut && !old.missing[i] && !uniform && !scaffold) {
+          consensus(i,pixels,vote);
+          if (vote.weight>.095) {
+            x=priorX+vote.dx;y=priorY+vote.dy;
+            const idx=pixelAt(x,y);
+            if(idx>=0 && rgbDifference(rgb,pixels[idx],pixels[idx+1],pixels[idx+2])<105**2) {
+              ink=idx;
+              logSize=clamp(logSize+vote.logSize,-1.2,1.35);
+              heading+=vote.angle;
+            }
+          }
+          // Weak local texture can ride the previous velocity across a short
+          // gap if that location still has the agent's pigment.
+          if(ink<0 && reliable>count*.20) {
+            x=priorX+old.vx[i];y=priorY+old.vy[i];
+            const idx=pixelAt(x,y);
+            if(idx>=0 && rgbDifference(rgb,pixels[idx],pixels[idx+1],pixels[idx+2])<39**2) ink=idx;
+          }
+        }
+        if(ink<0 && part) {
+          x=t.x+anchor.u*t.sx*t.cos-anchor.v*t.sy*t.sin;
+          y=t.y+anchor.u*t.sx*t.sin+anchor.v*t.sy*t.cos;
+          const idx=pixelAt(x,y);
+          if(idx>=0 && difference(pixels[idx],pixels[idx+1],pixels[idx+2],part.rgb[0],part.rgb[1],part.rgb[2])<84**2) {
+            ink=idx;fromAnchor=true;
+            logSize=.5*Math.log(t.sx*t.sy);heading=t.heading;
+          }
+        }
+        if(fromAnchor && !cut && sparseRecovery && !uniform && !old.missing[i]){
+          const dx=x-priorX,dy=y-priorY,reach=grid.step*3.5;
+          // A changing connected component can offer a distant copy of a
+          // similar pigment. Keep an already visible agent on its current
+          // surface; if that surface is occluded, allow a hidden frame before
+          // its ID is eligible to reacquire a distant location.
+          if(dx*dx+dy*dy>reach*reach){
+            const home=pixelAt(priorX,priorY);
+            if(home>=0 && pixels[home+3] && rgbDifference(rgb,pixels[home],pixels[home+1],pixels[home+2])<52*52){
+              const step=reach/Math.hypot(dx,dy),u=priorX+dx*step,v=priorY+dy*step;
+              const mid=pixelAt((priorX+u)*.5,(priorY+v)*.5),end=pixelAt(u,v);
+              if(end>=0 && mid>=0 && rgbDifference(rgb,pixels[mid],pixels[mid+1],pixels[mid+2])<55*55 &&
+                rgbDifference(rgb,pixels[end],pixels[end+1],pixels[end+2])<55*55){
+                x=u;y=v;ink=end;
+              }else{x=priorX;y=priorY;ink=home;}
+              heading=old.angle[i];logSize=old.logSize[i];
+            }else ink=-1;
+          }
+        }
+        const tone=ink<0 ? 0 : (255-.2126*pixels[ink]-.7152*pixels[ink+1]-.0722*pixels[ink+2])*pixels[ink+3]/65025;
+        if(tone<.003) {
+          missed++;
+          next.x[i]=priorX;next.y[i]=priorY;next.angle[i]=old.angle[i];next.logSize[i]=old.logSize[i];
+          next.vx[i]=old.vx[i]*.6;next.vy[i]=old.vy[i]*.6;next.pigment[i]=rgb;
+          next.missing[i]=Math.min(65535,old.missing[i]+1);
+          continue;
+        }
+        const r=pixels[ink],g=pixels[ink+1],b=pixels[ink+2];
+        next.x[i]=x;next.y[i]=y;next.angle[i]=heading;next.logSize[i]=logSize;
+        next.pigment[i]=(r<<16)|(g<<8)|b;next.missing[i]=0;
+        next.vx[i]=old.missing[i] || (fromAnchor&&cut) ? 0 : x-priorX;
+        next.vy[i]=old.missing[i] || (fromAnchor&&cut) ? 0 : y-priorY;
+      }
+      if(sparseRecovery && grid && grid.paper>.30 && !cut)balance(grid,pixels);
+      for(let i=0;i<count;i++){
+        if(next.missing[i])continue;
+        const slot=4*i,base=placements[i],x=next.x[i],y=next.y[i],logSize=next.logSize[i],heading=next.angle[i];
+        const ink=pixelAt(x,y),r=pixels[ink],g=pixels[ink+1],b=pixels[ink+2];
+        const tone=(255-.2126*r-.7152*g-.0722*b)*pixels[ink+3]/65025;
+        const gain=clamp(Math.exp(logSize)*Math.sqrt(tone/initialTone[i]),.25,3.5);
+        const angle=base.angle+heading*180/Math.PI,clearance=2*Math.min(x,width-x,y,height-y);
+        let size=base.size*gain;
+        if(size*Math.SQRT2>clearance) {
+          const rad=angle*Math.PI/180;
+          size=Math.min(size,clearance/(Math.abs(Math.cos(rad))+Math.abs(Math.sin(rad))));
+        }
+        if(geometry) {
+          geometry[slot]=x;geometry[slot+1]=y;geometry[slot+2]=size;geometry[slot+3]=angle;
+        } else previousPoses[i]={index:base.index,x,y,size,angle,scale:base.scale*gain,rgb:[r,g,b]};
+      }
+      [old,next]=[next,old];
       return false;
     }
     function advance(frame) {

@@ -43,3 +43,24 @@ test('frame packets produce a looping GIF with local colors, opaque paper and di
   const expected=colors.map((rgba,i)=>({rgb:rgba[3]?rgba.slice(0,3):[255,255,255],delay:delays[i]}));
   assert.deepEqual(readSinglePixelGif(file),{loop:0,frames:expected});
 });
+
+test('24 fps video GIFs keep the original duration at centisecond precision',async()=>{
+  const fs=require('node:fs'), vm=require('node:vm');
+  const delays=[];
+  class Worker {
+    postMessage(frame) {
+      delays.push(frame.delay);
+      queueMicrotask(()=>this.onmessage({data:{packed:new Uint8Array(0)}}));
+    }
+    terminate() {}
+  }
+  const context=vm.createContext({document:{currentScript:{src:'https://example.org/gif-encode.js'}},
+    URL,Worker,Blob,DOMException,Uint8Array,Uint8ClampedArray});
+  vm.runInContext(fs.readFileSync(require.resolve('../dist/gif-encode.js'),'utf8'),context);
+  const encoder=context.RodeoGif.create({width:1,height:1});
+  const pixel={width:1,height:1,data:new Uint8ClampedArray(4)};
+  for(let i=0;i<24;i++) await encoder.addFrame(pixel,1000/24);
+  await encoder.finish();
+  assert.equal(delays.reduce((sum,time)=>sum+time,0),1000);
+  assert.deepEqual([...new Set(delays)].sort(),[40,50]);
+});

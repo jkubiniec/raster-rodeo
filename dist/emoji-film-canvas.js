@@ -69,20 +69,29 @@
       while (pixels<ceiling && pixels<target) pixels*=2;
       return pixels;
     }
+    function storeGlyph(index,size,image) {
+      const tile=slot(index,size);
+      tile.page.pen.drawImage(image,tile.x,tile.y,size,size);
+      tiles[index]=tile;
+    }
     async function load(index,size,markup) {
       check();
-      if (typeof markup!=='string') throw Error('Missing film artwork for '+entries[index].name+'.');
-      const native=entries[index].apple && /\bhref="(data:image\/png;base64,[^"]+)"/.exec(markup);
-      const url=native ? native[1] : URL.createObjectURL(new Blob([
+      const entry=entries[index];
+      if (entry.apple) {
+        const glyph=PlateAppleEmoji.raster(entry);
+        if (!glyph) throw Error('Missing film artwork for '+entry.name+'.');
+        storeGlyph(index,size,glyph);
+        return;
+      }
+      if (typeof markup!=='string') throw Error('Missing film artwork for '+entry.name+'.');
+      const url=URL.createObjectURL(new Blob([
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+size+'" height="'+size+'" viewBox="0 0 36 36">',
         markup,'</svg>'],{type:'image/svg+xml;charset=utf-8'}));
       const image=new Image();
       try {
         image.src=url; await image.decode(); check();
-        const tile=slot(index,size);
-        tile.page.pen.drawImage(image,tile.x,tile.y,size,size);
-        tiles[index]=tile;
-      } finally { if (!native) URL.revokeObjectURL(url); }
+        storeGlyph(index,size,image);
+      } finally { URL.revokeObjectURL(url); }
     }
 
     // A tracked raster reuses the first auction's region order and glyph
@@ -112,7 +121,7 @@
         for (let i=0;i<indexes.length;i+=24) {
           check();
           const batch=indexes.slice(i,i+24);
-          const artwork=await PlateEmojiLibrary.artwork(batch.map(index=>entries[index]));
+          const artwork=await PlateEmojiLibrary.artwork(batch.map(index=>entries[index]).filter(entry=>!entry.apple));
           for (let j=0;j<batch.length;j+=6) {
             await Promise.all(batch.slice(j,j+6).map(index=>load(index,missing.get(index),artwork.get(entries[index].id))));
           }

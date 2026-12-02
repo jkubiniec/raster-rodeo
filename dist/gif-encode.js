@@ -10,7 +10,7 @@
     if (![width,height].every(n=>Number.isInteger(n)&&n>0&&n<=65535)) throw Error('Choose valid GIF dimensions.');
     signal?.throwIfAborted();
     const worker=new Worker(workerURL,{type:'module'}), parts=[];
-    let pending=null, closed=null;
+    let pending=null, closed=null, elapsedMs=0, writtenMs=0;
     function close(reason) {
       if (closed) return;
       closed=reason;
@@ -43,7 +43,12 @@
       return new Promise((resolve,reject)=>{
         pending={resolve,reject};
         try {
-          worker.postMessage({rgba:data.buffer,width,height,delay:Math.max(10,Math.round(delayMs/10)*10),first:parts.length===0},[data.buffer]);
+          // GIF time is quantized to 10 ms. Carry the remainder so a 24 fps
+          // clip alternates 40 and 50 ms holds and keeps its original duration.
+          elapsedMs+=delayMs;
+          const delay=Math.max(10,Math.round(elapsedMs/10)*10-writtenMs);
+          writtenMs+=delay;
+          worker.postMessage({rgba:data.buffer,width,height,delay,first:parts.length===0},[data.buffer]);
         } catch(error) { close(error); }
       });
     }

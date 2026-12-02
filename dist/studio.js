@@ -879,10 +879,13 @@
           agents:config.population,scale:config.markScale,shapeOverlap:config.tileOverlap,includeScreens:config.includeScreens,
           paper,proof:emoji?'emoji':proof.proof,teams:config.roster.map((t,i)=>({name:t.name,emoji:t.emojiId,ink:inks[i]})),
           marks:config.marks.map(m=>m.name),attribution:config.catalog?.attribution,licenses:config.notices},
-        async render(video,name) {
-          const advancing=Boolean(firstMoves || order);
-          const input=toInk(video,false,!advancing,sourceCanvas);
+        capture(video,name) {
+          const input=toInk(video,false,!firstMoves && !order,sourceCanvas);
           input.name=name;
+          return input;
+        },
+        async render(input) {
+          const advancing=Boolean(firstMoves || order);
           const data=await PlateVideo.workerFrame(pressWorker,()=>{
             if (!advancing) {sendFrame(pressWorker,request,input);return;}
             const transfer=[input.rgba.buffer];

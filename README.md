@@ -26,9 +26,11 @@ These replays follow the original auction order. Each holds on the finished prin
 
 **3,000 agents · three vector teams · 170% scale.** Swallows, oak leaves and hares redraw a side view of Kubiniec’s *Undulant* relief. Each team prints in a single ink. Screen blending between the team layers makes their intersections brighter.
 
+A second study pans, rotates and zooms across the original photograph. Watch the relief on the left and its 10,000-emoji print on the right at 24 fps. [Watch the moving comparison](https://jkubiniec.github.io/raster-rodeo/assets/undulant-motion-proof.mp4)
+
 ### Ribbon current in motion
 
-A 15-second color ribbon folds and crosses itself. Each of 10,000 agents carries its emoji through the moving bands. The example uses 285% scale, 8 fps and seed 17. [Open the moving study](https://jkubiniec.github.io/raster-rodeo/?study=ribbon-current) · [Watch the MP4 print](https://jkubiniec.github.io/raster-rodeo/assets/ribbon-current-print.mp4)
+A 15-second color ribbon folds and crosses itself. Each of 10,000 agents carries its emoji through the moving bands. The example uses 285% scale, 24 fps and seed 17. [Open the moving study](https://jkubiniec.github.io/raster-rodeo/?study=ribbon-current) · [Watch the MP4 print](https://jkubiniec.github.io/raster-rodeo/assets/ribbon-current-print.mp4)
 
 ## Make a print or a clip
 
@@ -39,9 +41,11 @@ A 15-second color ribbon folds and crosses itself. Each of 10,000 agents carries
 
 ### Print a moving image
 
-Choose **Import video** to print a clip from your device, or open the [moving ribbon study](https://jkubiniec.github.io/raster-rodeo/?study=ribbon-current). Import starts a silent MP4 of the entire clip at 8 frames per second and 960 pixels on the long edge. Each import sets the press to 10,000 emoji agents and 285% scale and uses your selected emoji teams, or the full catalog if you haven’t picked any. Keep the studio open while it renders. The preview shows the frames as they are printed.
+Choose **Import video** to print a clip from your device, or open the [moving ribbon study](https://jkubiniec.github.io/raster-rodeo/?study=ribbon-current). Import starts a silent MP4 of the entire clip at 960 pixels on the long edge. The studio follows the source frame rate up to 24 fps, including 23.976 fps. A 24 fps clip gets one tracking update and one printed frame per source frame. When the source rate is unavailable, the studio uses 24 fps. Each import sets the press to 10,000 emoji agents and 285% scale and uses your selected emoji teams, or the full catalog if you haven’t picked any. Keep the studio open while it renders. The preview shows the frames as they are printed.
 
-Each agent wins one emoji on the first printable frame and follows a nearby patch of similar color, rotating and resizing as it moves. Marks can disappear and reappear with the same owner. Similar-looking regions can trade places when they cross.
+In **Track emoji together**, the first printable frame assigns each agent a glyph. On the next frame, the tracker compares local color and texture with the preceding frame. Each agent starts with its last position, size and angle. Nearby agents with compatible motion share their estimates, so a group can spread as the image zooms in or turn together as the camera rotates. On a band of color that folds or stretches, crowded agents can move toward nearby open space in the same pigment. An occluded mark keeps its original owner and glyph. Fast cuts and featureless areas can still make a match ambiguous.
+
+The motion search runs once per frame in a Web Worker. Thousands of agents reuse the results and exchange motion locally. The finished MP4 plays in the native video player.
 
 When the movie is ready, use **Play print** or the native player controls. On iPhone, tap **Save to Photos**, then **Save Video**. If the browser offers **Save to Files**, save the MP4, open it in Files, tap Share and choose **Save Video**.
 

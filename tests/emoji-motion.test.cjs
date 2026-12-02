@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
+require('../dist/emoji-flow.js');
 require('../dist/emoji-motion.js');
 
 const red=[211,44,54], blue=[42,101,205];

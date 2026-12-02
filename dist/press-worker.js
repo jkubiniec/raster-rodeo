@@ -30,7 +30,7 @@ self.onmessage = ({data}) => {
       ? {placements:PlateEmojiPress.render(analysis,result.moves,source,data.entries,{seed,markScale:data.markScale,emojiTeams,colors})}
       : {proof:PlateVectorPress.render(analysis,result.owners)};
     if (emoji && data.motion==='track' && result.moves.length) {
-      importScripts('emoji-motion.js');
+      importScripts('emoji-flow.js','emoji-motion.js');
       tracker=PlateEmojiMotion.start(source,print.placements);
       if (data.rasterMotion) {
         const order=Uint32Array.from(result.moves,m=>m.region);

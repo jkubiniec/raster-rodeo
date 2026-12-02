@@ -17,6 +17,7 @@
   <script src="emoji-film-canvas.js" defer></script>
   <script src="mp4-print.js" defer></script>
   <script src="photo-save.js" defer></script>
+  <script src="video-rate.js" defer></script>
   <script src="video-print.js" defer></script>
   <script src="replay-gif.js" defer></script>
   <script src="studio.js" defer></script>
@@ -170,11 +171,11 @@
           <button id="print-video-frame" class="inspect-action" type="button" disabled>Print this frame</button>
           <div class="setting-inputs video-settings">
             <label for="video-duration">Segment length<select id="video-duration"><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="rest" selected>To end of video</option></select></label>
-            <label for="video-fps">Frame rate<select id="video-fps"><option value="2">2 fps</option><option value="4">4 fps</option><option value="8" selected>8 fps</option><option value="12">12 fps</option><option value="24">24 fps</option></select></label>
+            <label for="video-fps">Frame rate<select id="video-fps"><option value="auto" selected>Source (up to 24 fps)</option><option value="2">2 fps</option><option value="4">4 fps</option><option value="8">8 fps</option><option value="12">12 fps</option><option value="24">24 fps</option></select></label>
           </div>
           <div class="setting-inputs video-motion emoji-only">
-            <label for="video-motion">Emoji motion<select id="video-motion" aria-describedby="video-motion-help"><option value="track" selected>Follow moving colors</option><option value="independent">Redraw each frame</option></select></label>
-            <p id="video-motion-help" class="video-help">Each agent keeps its emoji and follows its patch of color.</p>
+            <label for="video-motion">Emoji motion<select id="video-motion" aria-describedby="video-motion-help"><option value="track" selected>Track emoji together</option><option value="independent">Redraw each frame</option></select></label>
+            <p id="video-motion-help" class="video-help">Each emoji follows the previous frame. Nearby agents help it move, turn and resize with the image.</p>
           </div>
           <p class="video-help" id="video-range">The animation starts at the playhead.</p>
           <div class="video-buttons">

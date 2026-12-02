@@ -173,6 +173,15 @@
     return prepared.get(entries);
   }
 
+  // A movie atlas copies this canvas synchronously before the next glyph is drawn.
+  function raster(entry) {
+    if (!entry.apple || !available() || !measure(entry.id)) return null;
+    if (!output) output = context(outputSize, outputSize, 118, true);
+    output.clearRect(0, 0, outputSize, outputSize);
+    output.fillText(glyph(entry.id), outputSize / 2, baseline * outputSize / size);
+    return output.canvas;
+  }
+
   function artwork(entry) {
     if (!entry.apple || !available()) return null;
     if (images.has(entry.id)) {
@@ -181,11 +190,9 @@
       images.set(entry.id, cached);
       return cached;
     }
-    if (!measure(entry.id)) return null;
-    if (!output) output = context(outputSize, outputSize, 118, true);
-    output.clearRect(0, 0, outputSize, outputSize);
-    output.fillText(glyph(entry.id), outputSize / 2, baseline * outputSize / size);
-    const url = output.canvas.toDataURL('image/png');
+    const canvas = raster(entry);
+    if (!canvas) return null;
+    const url = canvas.toDataURL('image/png');
     const image = '<image x="0" y="0" width="36" height="36" href="' + url + '"/>';
     images.set(entry.id, image);
     imageBytes += image.length;
@@ -197,5 +204,5 @@
     return image;
   }
 
-  globalThis.PlateAppleEmoji = Object.freeze({ available, prepare, artwork });
+  globalThis.PlateAppleEmoji = Object.freeze({ available, prepare, artwork, raster });
 })();
