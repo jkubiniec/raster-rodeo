@@ -68,13 +68,13 @@ Four marbled spheres and three satellites turn on separate paths. The close-up f
 
 ## Gallery
 
-Watch each still build in auction order, then look at a detail drawn directly from its vector print. Select the replay for the whole image or the detail to inspect individual marks.
+Watch each print build in auction order. In the figure below each replay, the square on the full print (**B**) locates the enlarged detail (**B1**). Both panels are drawn from the same vector print. The magnification tells you how much larger each mark appears in the detail. Tap a figure to inspect it at full resolution.
 
 ### A portrait in 10,000 emoji
 
 [![Scattered emoji accumulate on white paper into a smiling portrait with a teal backdrop.](examples/portrait-replay.gif)](examples/10000-agent-emoji-print.png)
 
-[![Detail of the emoji around the portrait’s glasses](examples/portrait-detail.jpg)](examples/portrait-detail.jpg)
+[![Full emoji print with a square locating the portrait’s glasses. The same region is enlarged below.](examples/portrait-figure.jpg)](examples/portrait-figure.jpg)
 
 The original portrait uses **10,000 agents, 460 distinct Apple emoji and 279% scale**. Overlapping marks make the face and shadows readable at a distance. The first spot drew 10,000 bids and the last drew one. [Full-size PNG](examples/10000-agent-emoji-print.png) · [Editable original SVG](examples/10000-agent-emoji-print.svg?raw=1)
 
@@ -82,7 +82,7 @@ The original portrait uses **10,000 agents, 460 distinct Apple emoji and 279% sc
 
 [![Bright feathers and red birds take shape from individual emoji placements.](examples/macaws-replay.gif)](examples/macaws-print.jpg)
 
-[![Detail of the red macaw’s feathers built from overlapping emoji](examples/macaws-detail.jpg)](examples/macaws-detail.jpg)
+[![Full emoji print with a square locating the red macaw’s feathers. The same region is enlarged below.](examples/macaws-figure.jpg)](examples/macaws-figure.jpg)
 
 Red flight feathers stand out against foliage made of small green marks. Full-catalog emoji print from a public-domain U.S. Fish and Wildlife Service photograph. [Original photograph, USFWS](https://www.fws.gov/media/scarlet-macaw)
 
@@ -90,7 +90,7 @@ Red flight feathers stand out against foliage made of small green marks. Full-ca
 
 [![An emoji print rebuilds Hokusai’s sweeping blue wave and branching foam.](examples/great-wave-replay.gif)](examples/great-wave-print.jpg)
 
-[![Detail of navy and cream emoji along Hokusai’s cresting wave](examples/great-wave-detail.jpg)](examples/great-wave-detail.jpg)
+[![Full emoji print with a square locating the foam along Hokusai’s wave. The same region is enlarged below.](examples/great-wave-figure.jpg)](examples/great-wave-figure.jpg)
 
 Watch for the fingertips of white foam above the blue crest. Printed from Katsushika Hokusai’s woodblock in the Metropolitan Museum of Art’s Open Access collection. [Original woodblock, The Met](https://www.metmuseum.org/art/collection/search/45434)
 
@@ -98,7 +98,7 @@ Watch for the fingertips of white foam above the blue crest. Printed from Katsus
 
 [![Clusters of emoji reveal stars and dust in an infrared study of the Carina Nebula.](examples/carina-replay.gif)](examples/carina-print.jpg)
 
-[![Detail of the emoji tracing a bright dust cloud in the Carina Nebula](examples/carina-detail.jpg)](examples/carina-detail.jpg)
+[![Full emoji print with a square locating a bright ridge of dust in the Carina Nebula. The same region is enlarged below.](examples/carina-figure.jpg)](examples/carina-figure.jpg)
 
 Dense clouds and tiny points of starlight share a field of black paper. Source image by ESO/T. Preibisch, transformed into an emoji print. [Original VLT image](https://www.eso.org/public/images/eso1208db/) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 
@@ -106,7 +106,7 @@ Dense clouds and tiny points of starlight share a field of black paper. Source i
 
 [![Orange and red emoji accumulate into a nighttime lava fountain and a bright stream on black paper.](examples/lava-replay.gif)](examples/lava-print.jpg)
 
-[![Detail of orange emoji at the edge of the lava fountain](examples/lava-detail.jpg)](examples/lava-detail.jpg)
+[![Full emoji print with a square locating the edge of the lava fountain. The same region is enlarged below.](examples/lava-figure.jpg)](examples/lava-figure.jpg)
 
 The north vent at Halemaʻumaʻu throws a bright column of lava into the night. At the edge of the column, flaming hearts and orange discs meet a wall of black squares. **15,000 agents · 66 distinct emoji · black paper.** Photo by K. Mulliken, USGS Hawaiian Volcano Observatory, November 23, 2026. [Open this print in the studio](https://jkubiniec.github.io/raster-rodeo/?print=lava) · [Original photograph and credit](https://www.usgs.gov/media/images/november-23-2026-episode-57-north-vent-lava-fountain-halemaumau-summit-kilauea)
 
