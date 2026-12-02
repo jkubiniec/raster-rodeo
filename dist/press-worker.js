@@ -9,7 +9,8 @@ self.onmessage = ({data}) => {
       const frame={width,height,rgba:data.rgba};
       if (data.geometry) {
         const held=tracker.updateGeometry(frame,data.geometry);
-        self.postMessage({phase:'ready',geometry:data.geometry,held},[data.geometry.buffer]);
+        const glyphs=tracker.takeGlyphs?.();
+        self.postMessage({phase:'ready',geometry:data.geometry,held,glyphs},glyphs?[data.geometry.buffer,glyphs.buffer]:[data.geometry.buffer]);
       } else {
         const placements=tracker.advance(frame);
         self.postMessage({phase:'ready',tracked:true,placements});
@@ -31,7 +32,7 @@ self.onmessage = ({data}) => {
       : {proof:PlateVectorPress.render(analysis,result.owners)};
     if (emoji && data.motion==='track' && result.moves.length) {
       importScripts('emoji-flow.js','emoji-motion.js');
-      tracker=PlateEmojiMotion.start(source,print.placements);
+      tracker=PlateEmojiMotion.start(source,print.placements,{lockGlyphs:emojiTeams});
       if (data.rasterMotion) {
         const order=Uint32Array.from(result.moves,m=>m.region);
         const glyphs=Uint32Array.from(print.placements,p=>p.index);

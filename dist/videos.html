@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111022">
+  <meta name="description" content="Watch five motion studies printed with up to 15,000 emoji agents. Switch between the original footage and the finished print.">
+  <title>Motion studies · Raster Rodeo</title>
+  <link rel="icon" href="assets/rodeo-favicon.png" type="image/png">
+  <link rel="stylesheet" href="videos.css">
+  <script src="videos.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="wordmark" href="./">Raster Rodeo</a>
+    <nav aria-label="Studio"><a href="./#movie-stage">Print a video</a><a href="https://github.com/jkubiniec/raster-rodeo">GitHub</a></nav>
+  </header>
+  <main>
+    <h1>Motion studies</h1>
+    <p class="intro">Five films printed frame by frame with emoji. Switch between the print and its source to see what the agents follow.</p>
+    <div class="screening">
+      <section class="feature" aria-labelledby="film-name">
+        <div class="screen" data-format="landscape">
+          <video id="film" aria-label="RocHaus Live emoji print" controls muted playsinline preload="none" poster="assets/concert-poster.jpg" src="assets/concert-print.mp4"></video>
+        </div>
+        <div class="film-controls" id="view-controls" role="group" aria-label="Choose footage" hidden>
+          <button type="button" aria-controls="film" data-view="print" aria-pressed="true">Emoji print</button>
+          <button type="button" aria-controls="film" data-view="source" aria-pressed="false">Source video</button>
+        </div>
+        <h2 id="film-name">RocHaus Live</h2>
+        <p class="specs" id="film-specs">10,000 agents · 285% scale · Black paper · 24 fps · 7.5 s</p>
+        <p class="description" id="film-description">Follow the singer’s hand as it rises through the violet stage light. The microphone crosses her face as the camera moves.</p>
+        <p class="film-credit">Source footage · <a id="film-credit" href="https://www.dvidshub.net/video/970774/quantico-marine-rock-band-performs-rookies-rochaus-chicago-marine-week-2025-b-roll">Hannah Kear / U.S. Marine Corps</a></p>
+        <div class="film-links"><a class="file-link" id="film-file" href="assets/concert-print.mp4" download>Download print MP4</a><a class="file-link" id="film-sequence" href="./?study=concert#movie-stage">Sequence this source</a></div>
+        <p id="film-error" role="status" hidden>Playback is unavailable here. Download the MP4 using the link above.</p>
+      </section>
+      <section class="program" aria-labelledby="program-heading">
+        <h2 id="program-heading">Films</h2>
+        <a class="study" href="#concert" aria-current="true" data-paper="Black paper" data-print="assets/concert-print.mp4" data-source="assets/concert-source.mp4" data-credit="Hannah Kear / U.S. Marine Corps" data-credit-url="https://www.dvidshub.net/video/970774/quantico-marine-rock-band-performs-rookies-rochaus-chicago-marine-week-2025-b-roll" data-description="Follow the singer’s hand as it rises through the violet stage light. The microphone crosses her face as the camera moves.">
+          <img src="assets/concert-poster.jpg" alt="" width="120" height="80">
+          <span><strong>RocHaus Live</strong><small>10,000 agents · 7.5 s</small></span>
+        </a>
+        <a class="study" href="#dance" data-print="assets/dance-print.mp4" data-source="assets/dance-source.mp4" data-credit="G. W. Bitzer / Library of Congress" data-credit-url="https://www.loc.gov/item/96520345/" data-description="In this 1903 studio film, Little Anita turns, lifts a knee, then opens her skirt. The archival transfer preserves the held exposures of the original film.">
+          <img src="assets/dance-poster.jpg" alt="" width="120" height="80">
+          <span><strong>Betsy Ross Dance</strong><small>15,000 agents · 8 s</small></span>
+        </a>
+        <a class="study" href="#octopus" data-print="assets/octopus-print.mp4" data-source="assets/octopus-source.mp4" data-credit="NOAA Ocean Exploration, Gulf of Mexico 2018" data-credit-url="https://oceanexplorer.noaa.gov/multimedia/video-shorts-ex1803-octopus1/" data-description="Look for the red arms crossing one another against the speckled seafloor, 530 metres below the surface.">
+          <img src="assets/octopus-poster.jpg" alt="" width="120" height="80">
+          <span><strong>Octopus Crawl</strong><small>10,000 agents · 6 s</small></span>
+        </a>
+        <a class="study" href="#launch" data-print="assets/launch-print.mp4" data-source="assets/launch-source.mp4" data-credit="NASA / Kennedy Space Center" data-credit-url="https://images.nasa.gov/details/KSC-20221116--MH-FMX-01-0001-Artemis_1_slowmo_liftoff-3314595" data-description="A pinpoint of light becomes a bright plume as the rocket climbs past the launch tower. This crop condenses 21 seconds of NASA’s slow-motion view into seven.">
+          <img src="assets/launch-poster.jpg" alt="" width="120" height="80">
+          <span><strong>Artemis I</strong><small>15,000 agents · 7 s</small></span>
+        </a>
+        <a class="study" href="#tidal-orbits" data-format="portrait" data-print="assets/tidal-orbits-print.mp4" data-source="assets/tidal-orbits-source.mp4" data-credit="Original motion study for Raster Rodeo" data-credit-url="" data-description="Marbled spheres cross, briefly hide one another, and separate. Follow a patch of indigo or vermilion through the turn.">
+          <img src="assets/tidal-orbits-poster.jpg" alt="" width="120" height="80">
+          <span><strong>Tidal Orbits</strong><small>15,000 agents · 6 s</small></span>
+        </a>
+        <noscript><p>Watch each MP4 in the <a href="https://github.com/jkubiniec/raster-rodeo#motion-studies">README gallery</a>.</p></noscript>
+      </section>
+    </div>
+  </main>
+  <footer><span>James Kubiniec · Raster Rodeo<br><small>Video comparison viewer developed with GPT-6.2 Astra in Codex.</small></span><a href="https://github.com/jkubiniec/raster-rodeo#motion-studies">About the prints</a></footer>
+</body>
+</html>

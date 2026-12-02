@@ -148,19 +148,23 @@
     const el=id=>document.getElementById(id), panel=el('video-tools'), stage=el('movie-stage');
     const preview=el('video-preview'), slider=el('video-time'), frameButton=el('print-video-frame');
     const movieButton=el('export-video-mp4'), gifButton=el('export-video-gif'), svgButton=el('export-video-print');
-    const stopButton=el('cancel-video-print'), retryButton=el('retry-video-print'), meter=el('video-progress');
-    const result=el('video-result'), player=el('video-printed-preview'), proof=el('movie-proof');
-    const play=el('play-video-print'), share=el('save-video-photo'), save=el('download-video-print');
+    const stopButton=el('cancel-video-print'), meter=el('video-progress'), options=el('video-options');
+    const player=el('video-printed-preview'), proof=el('movie-proof');
+    const sequence=el('sequence-video'), share=el('save-video-photo'), save=el('download-video-print');
     const extra=el('video-extra-result'), extraSave=el('download-video-animation'), link=el('video-animation-preview');
     const hint=el('movie-save-hint'), range=el('video-range');
     const motionHelp=el('video-motion-help'), trackingHelp=motionHelp.textContent;
     const status=text=>{el('video-status').textContent=text;};
-    let file=null, url='', samplePath='', sourceReady=false, outputURL='', extraURL='', movie=null, filename='';
+    let file=null, url='', sourceReady=false, outputURL='', extraURL='', movie=null, filename='';
+    let sharing=null, downloadOnly=false;
     let loading=null, scrubbing=null, job=null, sourceFps=24;
 
     function controls() {
       const busy=Boolean(loading || job), disabled=busy || !sourceReady;
-      for (const field of [slider,frameButton,movieButton,gifButton,svgButton]) field.disabled=disabled;
+      for (const field of [sequence,slider,frameButton,movieButton,gifButton,svgButton]) field.disabled=disabled;
+      share.disabled=busy || !movie || sharing===movie;
+      preview.hidden=!sourceReady || busy || (Boolean(movie) && !options.open);
+      stage.dataset.next=busy ? 'busy' : movie ? 'save' : sourceReady ? 'sequence' : 'import';
       stopButton.hidden=!busy;
     }
     function planFromControls(singleFrame=false) {
@@ -175,8 +179,8 @@
         range.textContent=seconds(plan.start)+' – '+seconds(plan.start+plan.duration)+' · '+plan.times.length+' frames';
       } catch (error) {range.textContent=error.message;}
     }
-    function setPreset() {
-      prepareMovie();
+    function setPreset(study) {
+      prepareMovie(study);
       slider.value='0'; el('video-time-value').textContent=seconds(0);
       el('video-duration').value='rest'; el('video-fps').value='auto'; el('video-motion').value='track';
       motionHelp.textContent=trackingHelp;
@@ -185,10 +189,10 @@
     function resetResult() {
       player.pause();
       if (player.hasAttribute('src')) {player.removeAttribute('src');player.load();}
-      player.hidden=play.hidden=share.hidden=result.hidden=true;
+      player.hidden=true;
       save.removeAttribute('href'); hint.textContent='';
       if (outputURL) URL.revokeObjectURL(outputURL);
-      movie=null; filename=''; outputURL='';
+      movie=null; filename=''; outputURL=''; sharing=null; downloadOnly=false;
     }
     function resetExtra() {
       extra.hidden=true; extraSave.removeAttribute('href');link.removeAttribute('href');
@@ -201,23 +205,23 @@
     function cancel() {
       if (!job && !loading) return;
       job?.abort(); loading?.abort(); job=null; loading=null;
-      if (movie) {resetProof();player.hidden=result.hidden=false;}
-      meter.hidden=true; retryButton.hidden=!file;
-      controls(); status(sourceReady ? 'Render canceled. You can reprint the whole video.' : 'Import canceled. You can retry this video.');
+      resetProof(); player.hidden=!movie;
+      meter.hidden=true;
+      controls(); status(sourceReady ? 'Sequencing canceled. Tap Sequence all frames to start again.' : 'Import canceled. Choose a video to try again.');
     }
     function clear() {
       cancel(); scrubbing?.abort(); scrubbing=null;
       if (url) {release(preview); URL.revokeObjectURL(url);}
-      url=''; file=null; samplePath=''; sourceReady=false; sourceFps=24;
-      resetResult(); resetExtra(); resetProof(); stage.hidden=panel.hidden=retryButton.hidden=meter.hidden=true;
-      el('still-plate').hidden=false; el('video-options').open=false;
+      url=''; file=null; sourceReady=false; sourceFps=24;
+      resetResult(); resetExtra(); resetProof(); panel.hidden=meter.hidden=true;
+      el('still-plate').hidden=false; options.open=false;
       updateRange(); controls();
     }
-    async function load(next,sampleURL) {
+    async function load(next,sampleURL,study) {
       if (!next) return;
-      clear(); setPreset(); stage.hidden=panel.hidden=false;
+      clear(); setPreset(study); panel.hidden=false;
       const current=new AbortController();
-      loading=current; file=next; samplePath=sampleURL || '';
+      loading=current; file=next;
       el('movie-caption').textContent=next.name;
       meter.removeAttribute('value'); meter.hidden=false;
       controls(); status('Reading video…');
@@ -227,7 +231,7 @@
           // A static host may omit byte ranges. Local Blob URLs stay seekable
           // through the entire bundled study, just like user-selected files.
           const response=await fetch(sampleURL,{signal:current.signal});
-          if (!response.ok) throw Error('The ribbon study could not be loaded.');
+          if (!response.ok) throw Error('The source video could not be loaded.');
           input=await response.blob();
         }
         current.signal.throwIfAborted();
@@ -237,16 +241,19 @@
         sourceFps=rate;
         sourceReady=true;
         slider.max=String(Math.max(0,Math.ceil(preview.duration*100)/100-.01));
-        sourceFrame(preview,next.name,Boolean(sampleURL));
-        updateRange(); loading=null;
-        await render('mp4',true);
+        sourceFrame(preview,next.name,sampleURL);
+        updateRange();
+        const plan=timeline(0,'rest',sourceFps,preview.duration,true);
+        status('Ready to sequence · '+plan.times.length+' frames · '+seconds(plan.duration)+' · '+Number(sourceFps.toFixed(3))+' fps.');
       } catch (error) {
         if (!current.signal.aborted) {
           if (url) URL.revokeObjectURL(url);
-          release(preview); url=''; sourceReady=false; meter.hidden=true; retryButton.hidden=false;
+          release(preview); url=''; sourceReady=false;
           status(error.message || 'Choose a video that this device can play.');
         }
-      } finally {if (loading===current) loading=null;controls();}
+      } finally {
+        if (loading===current) {loading=null;meter.hidden=true;controls();}
+      }
     }
     async function position(shouldPrint) {
       if (!file || job) return;
@@ -270,29 +277,26 @@
         resetExtra(); extraURL=URL.createObjectURL(output);
         link.href=extraSave.href=extraURL;extraSave.download=name;
         extraSave.textContent='Save '+format.toUpperCase(); extra.hidden=false;
-        if (movie) player.hidden=result.hidden=false;
+        player.hidden=!movie;
         extraSave.click();return;
       }
       resetResult(); outputURL=URL.createObjectURL(output);
-      save.href=outputURL; save.download=name; result.hidden=false;
+      save.href=outputURL; save.download=name;
       movie=output; filename=name;
       player.muted=true; player.defaultMuted=true; player.playsInline=true;
-      player.hidden=play.hidden=false; player.src=outputURL; player.load();
-      save.textContent='Save to Files';
-      share.hidden=!RodeoPhotos.canShareVideo(movie,filename);
-      hint.textContent=share.hidden
-        ? 'On iPhone, save the MP4 to Files, open it there, then tap Share and Save Video.'
-        : 'Choose Save Video in the share sheet to add the movie to Photos.';
-      play.textContent='Play print';
+      player.hidden=false; player.src=outputURL; player.load();
+      downloadOnly=!RodeoPhotos.canShareVideo(movie,filename);
+      hint.textContent=downloadOnly ? 'Save / send video downloads your MP4.' : 'Choose Save Video for Photos or pick someone to send it to.';
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) player.play().catch(()=>{});
     }
     async function render(format,whole=false) {
-      if (!file || job || loading) return;
+      if (!sourceReady || job || loading) return;
       scrubbing?.abort(); scrubbing=null;
+      preview.pause();
       const current=new AbortController(), {signal}=current;
       job=current; controls(); resetProof();
-      if (movie) {player.pause();player.hidden=result.hidden=true;}
-      meter.hidden=false; retryButton.hidden=true;
+      if (movie) {player.pause();player.hidden=true;}
+      meter.hidden=false;
       let press,writer;
       try {
         const plan=whole ? timeline(0,'rest',sourceFps,preview.duration,true) : planFromControls(format==='mp4');
@@ -346,7 +350,7 @@
         // Leave the source monitor on the frame selected in the advanced controls.
         preview.currentTime=Number(slider.value);
       } catch (error) {
-        if (!signal.aborted) {if (movie) {resetProof();player.hidden=result.hidden=false;} retryButton.hidden=false;status(error.message||'The clip could not be printed.');}
+        if (!signal.aborted) {resetProof();player.hidden=!movie;status(error.message||'The clip could not be printed.');}
       } finally {
         current.abort();
         writer?.close?.(); press?.close();
@@ -357,26 +361,23 @@
       const f=event.target.files[0];event.target.value='';load(f);
     });
     stopButton.addEventListener('click',cancel);
-    retryButton.addEventListener('click',()=>{
-      if (file) load(file,samplePath);
-    });
-    play.addEventListener('click',()=>{
-      if (player.paused) {
-        if (player.ended) player.currentTime=0;
-        player.play().catch(()=>{hint.textContent='Try the native play control, or open the MP4 using Save to Files.';});
-      } else player.pause();
-    });
-    player.addEventListener('play',()=>{play.textContent='Pause print';});
-    player.addEventListener('pause',()=>{play.textContent=player.ended?'Replay print':'Play print';});
-    player.addEventListener('ended',()=>{play.textContent='Replay print';});
+    sequence.addEventListener('click',()=>render('mp4',true));
+    options.addEventListener('toggle',controls);
     player.addEventListener('error',()=>{
-      if (movie && player.hasAttribute('src')) hint.textContent='This player could not open the movie. Use Save to Photos or Save to Files to open the MP4.';
+      if (movie && player.hasAttribute('src')) hint.textContent='This player could not open the movie. Tap Save / send video to open the MP4 elsewhere.';
     });
     share.addEventListener('click',async()=>{
-      if (!movie) return;
+      if (!movie || share.disabled) return;
+      if (downloadOnly) {save.click();return;}
       const sharedMovie=movie;
+      sharing=sharedMovie; controls();
       const outcome=await RodeoPhotos.shareVideo(movie,filename);
-      if (movie===sharedMovie && outcome==='unavailable') hint.textContent='Save to Files, open the MP4 in Files, then tap Share and Save Video.';
+      if (movie!==sharedMovie) return;
+      sharing=null; controls();
+      if (outcome==='unavailable') {
+        downloadOnly=true; save.click();
+        hint.textContent='Sharing is unavailable here. Tap Save / send video again if the MP4 download didn’t start.';
+      }
     });
     slider.addEventListener('input',()=>position(false));
     frameButton.addEventListener('click',()=>position(true));
@@ -388,7 +389,22 @@
         ? trackingHelp : 'Run a fresh auction and choose emoji again for each frame.';
     });
     controls();
-    return {clear,load,cancel,loadSample:()=>load({name:'Ribbon current'},'assets/ribbon-current.mp4')};
+    const samples = new Map([
+      ['concert', {name:'RocHaus Live', population:10000, paper:'#000000'}],
+      ['dance', {name:'Betsy Ross Dance', population:15000, paper:'#ffffff'}],
+      ['octopus', {name:'Octopus Crawl', population:10000, paper:'#ffffff'}],
+      ['launch', {name:'Artemis I', population:15000, paper:'#ffffff'}],
+      ['tidal-orbits', {name:'Tidal Orbits', population:15000, paper:'#ffffff'}],
+      ['ribbon-current', {name:'Ribbon current', population:10000, paper:'#ffffff'}]
+    ]);
+    function loadSample(id='concert') {
+      const study=samples.get(id);
+      if (!study) return false;
+      const path=id==='ribbon-current'?'assets/ribbon-current.mp4':'assets/'+id+'-source.mp4';
+      load({name:study.name},path,study);
+      return true;
+    }
+    return {clear,load,cancel,loadSample};
   }
   globalThis.PlateVideo=Object.freeze({mount,timeline,workerFrame,outputSize});
 })();

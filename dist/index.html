@@ -36,17 +36,13 @@
       <a class="watch-link" href="#print-studio">Print studio</a>
       <a class="emoji-only" href="#emoji-heading">Emoji teams</a>
       <a class="vector-only" href="#proofs-heading">Compare proofs</a>
-      <a href="https://github.com/jkubiniec/raster-rodeo#gallery">Gallery</a>
+      <a href="videos.html">Video gallery</a>
       <a href="https://github.com/jkubiniec/raster-rodeo">GitHub</a>
     </nav>
     <div class="file-actions">
       <label class="action import-action">
         Import image
         <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp">
-      </label>
-      <label class="action import-action">
-        Import video
-        <input id="video-file" type="file" accept="video/*">
       </label>
       <button class="action export-action" id="export-svg" type="button" disabled>Export SVG</button>
       <button class="action export-action" id="export-png" type="button" disabled>Export PNG</button>
@@ -57,28 +53,49 @@
   <main>
     <div class="workspace">
       <section id="print-studio" class="plate-section" aria-label="Print studio">
-        <section id="movie-stage" aria-labelledby="movie-heading" hidden>
-          <div class="section-top"><h2 id="movie-heading">Moving print</h2></div>
-          <p id="movie-caption" class="plate-note"></p>
-          <canvas id="movie-proof" hidden aria-label="Current printed frame"></canvas>
-          <video id="video-printed-preview" controls muted playsinline webkit-playsinline preload="auto" hidden aria-label="Finished emoji movie"></video>
-          <p id="video-status" role="status"></p>
-          <progress id="video-progress" aria-label="Movie rendering progress" hidden></progress>
-          <div class="video-buttons">
-            <button type="button" class="inspect-action" id="cancel-video-print" hidden>Cancel render</button>
-            <button type="button" class="inspect-action" id="retry-video-print" hidden>Reprint whole video</button>
+        <section id="movie-stage" aria-labelledby="movie-heading" data-next="import">
+          <div class="section-top"><h2 id="movie-heading">Video sequencer</h2></div>
+          <div class="movie-actions">
+            <label class="action import-action" for="video-file">
+              Import video
+              <input id="video-file" type="file" accept="video/*">
+            </label>
+            <button class="action" id="sequence-video" type="button" disabled>Sequence all frames</button>
+            <button class="action" id="save-video-photo" type="button" disabled>Save / send video</button>
           </div>
-          <div id="video-result" hidden>
-            <div class="video-buttons">
-              <button id="play-video-print" class="play-action" type="button" hidden>Play print</button>
-              <button id="save-video-photo" class="play-action" type="button" hidden>Save to Photos</button>
-              <a id="download-video-print" download>Save to Files</a>
+          <div id="video-tools" hidden>
+            <p id="movie-caption" class="plate-note"></p>
+            <p id="video-status" role="status"></p>
+            <progress id="video-progress" aria-label="Movie rendering progress" hidden></progress>
+            <button type="button" class="inspect-action" id="cancel-video-print" hidden>Cancel</button>
+            <video id="video-preview" controls muted playsinline preload="auto" hidden aria-label="Source video"></video>
+            <canvas id="movie-proof" hidden aria-label="Current printed frame"></canvas>
+            <video id="video-printed-preview" controls muted playsinline webkit-playsinline preload="auto" hidden aria-label="Finished emoji movie"></video>
+            <a id="download-video-print" hidden download>Download finished MP4</a>
+            <p id="movie-save-hint" class="video-help" role="status"></p>
+            <div id="video-extra-result" class="video-buttons" hidden>
+              <a id="video-animation-preview" target="_blank" rel="noopener">Preview animation</a>
+              <a id="download-video-animation" download>Save animation</a>
             </div>
-            <p id="movie-save-hint" class="video-help"></p>
-          </div>
-          <div id="video-extra-result" class="video-buttons" hidden>
-            <a id="video-animation-preview" target="_blank" rel="noopener">Preview animation</a>
-            <a id="download-video-animation" download>Save animation</a>
+            <details id="video-options"><summary>More video options</summary>
+            <div class="scale-label"><label for="video-time">Source time</label><output id="video-time-value" for="video-time">0.00 s</output></div>
+            <input type="range" id="video-time" min="0" max="0" value="0" step="0.01">
+            <button id="print-video-frame" class="inspect-action" type="button" disabled>Print this frame</button>
+            <div class="setting-inputs video-settings">
+              <label for="video-duration">Segment length<select id="video-duration"><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="rest" selected>To end of video</option></select></label>
+              <label for="video-fps">Frame rate<select id="video-fps"><option value="auto" selected>Source (up to 24 fps)</option><option value="2">2 fps</option><option value="4">4 fps</option><option value="8">8 fps</option><option value="12">12 fps</option><option value="24">24 fps</option></select></label>
+            </div>
+            <div class="setting-inputs video-motion emoji-only">
+              <label for="video-motion">Emoji motion<select id="video-motion" aria-describedby="video-motion-help"><option value="track" selected>Track emoji together</option><option value="independent">Redraw each frame</option></select></label>
+              <p id="video-motion-help" class="video-help">Each emoji follows the previous frame. Nearby agents help it move, turn and resize with the image.</p>
+            </div>
+            <p class="video-help" id="video-range">The animation starts at the playhead.</p>
+            <div class="video-buttons">
+              <button type="button" class="inspect-action" id="export-video-mp4" disabled>Export segment MP4</button>
+              <button type="button" class="inspect-action" id="export-video-print" disabled>Export animated SVG</button>
+              <button type="button" class="inspect-action" id="export-video-gif" disabled>Export video GIF</button>
+            </div>
+            </details>
           </div>
         </section>
         <div id="still-plate">
@@ -154,37 +171,17 @@
           <label class="source-choice" for="sample-source">
             <span class="field-label">Choose source</span>
             <select id="sample-source">
-              <option value="color" selected>Folded spectrum</option>
-              <option value="undulant">Undulant · relief study</option>
-              <option value="motion">Ribbon current · 15 s video</option>
+              <option value="color" selected>Scarlet Macaws</option>
+              <option value="great-wave">Under the Wave off Kanagawa</option>
+              <option value="carina">Carina in Infrared</option>
+              <option value="phase-portrait">Phase Portrait</option>
+              <option value="motion">RocHaus live · 7.5 s video</option>
+              <option value="gallery-video" hidden disabled>Gallery video</option>
               <option value="video" hidden disabled>Video frame</option>
               <option value="imported" hidden disabled>Imported image</option>
             </select>
           </label>
         </div>
-        <section id="video-tools" aria-labelledby="video-heading" hidden>
-          <h3 id="video-heading">Source frame</h3>
-          <video id="video-preview" muted playsinline preload="auto" aria-label="Selected source frame"></video>
-          <details id="video-options"><summary>More video options</summary>
-          <div class="scale-label"><label for="video-time">Source time</label><output id="video-time-value" for="video-time">0.00 s</output></div>
-          <input type="range" id="video-time" min="0" max="0" value="0" step="0.01">
-          <button id="print-video-frame" class="inspect-action" type="button" disabled>Print this frame</button>
-          <div class="setting-inputs video-settings">
-            <label for="video-duration">Segment length<select id="video-duration"><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="rest" selected>To end of video</option></select></label>
-            <label for="video-fps">Frame rate<select id="video-fps"><option value="auto" selected>Source (up to 24 fps)</option><option value="2">2 fps</option><option value="4">4 fps</option><option value="8">8 fps</option><option value="12">12 fps</option><option value="24">24 fps</option></select></label>
-          </div>
-          <div class="setting-inputs video-motion emoji-only">
-            <label for="video-motion">Emoji motion<select id="video-motion" aria-describedby="video-motion-help"><option value="track" selected>Track emoji together</option><option value="independent">Redraw each frame</option></select></label>
-            <p id="video-motion-help" class="video-help">Each emoji follows the previous frame. Nearby agents help it move, turn and resize with the image.</p>
-          </div>
-          <p class="video-help" id="video-range">The animation starts at the playhead.</p>
-          <div class="video-buttons">
-            <button type="button" class="inspect-action" id="export-video-mp4" disabled>Export MP4</button>
-            <button type="button" class="inspect-action" id="export-video-print" disabled>Export animated SVG</button>
-            <button type="button" class="inspect-action" id="export-video-gif" disabled>Export video GIF</button>
-          </div>
-          </details>
-        </section>
         <div class="desk-marks"><span class="field-label">Artwork</span><a class="proof-watch emoji-only" href="#emoji-heading">Pick emoji teams</a><a class="proof-watch vector-only" href="#mark-heading">Choose shapes</a></div>
         <div class="settings">
           <div class="setting-inputs">

@@ -38,3 +38,43 @@ test('each frame waits for its ready result and canceled and failed jobs discard
   assert.equal(printed.phase,'ready');
   await assert.rejects(PlateVideo.workerFrame(worker,()=>{throw Error('transfer failed');},signal),/transfer failed/);
 });
+
+test('import waits for a tap and the main sequence covers the entire video',async()=>{
+  const vm=require('node:vm'), fs=require('node:fs'), elements=new Map();
+  function element(id) {
+    if (!elements.has(id)) {
+      const node=Object.assign(new EventTarget(),{value:'',textContent:'',dataset:{},pause(){},
+        hasAttribute(key){return Boolean(this[key]);},removeAttribute(key){delete this[key];}});
+      elements.set(id,node);
+    }
+    return elements.get(id);
+  }
+  const preview=element('video-preview');
+  Object.assign(preview,{duration:2,videoWidth:320,videoHeight:180,readyState:2,
+    load(){queueMicrotask(()=>this.dispatchEvent(new Event('loadedmetadata')));}});
+  const env=vm.createContext({document:{getElementById:element},URL,AbortController,setTimeout,clearTimeout,
+    RodeoVideoRate:{detect:async()=>24}});
+  vm.runInContext(fs.readFileSync(require.resolve('../dist/video-print.js'),'utf8'),env);
+  let sourceFrames=0,editions=0;
+  const controller=env.PlateVideo.mount({prepareMovie(){},sourceFrame(){sourceFrames++;},
+    async edition(){editions++;throw Error('stop before encoding');}});
+  const sequence=element('sequence-video'), save=element('save-video-photo');
+  assert.ok(sequence.disabled && save.disabled);
+  await controller.load(new Blob(['sample'],{type:'video/mp4'}));
+  assert.equal(sourceFrames,1);
+  assert.equal(editions,0);
+  assert.equal(preview.hidden,false);
+  assert.equal(sequence.disabled,false);
+  assert.equal(save.disabled,true);
+  assert.match(element('video-status').textContent,/48 frames/);
+  element('video-time').value='1';
+  element('video-duration').value='1';
+  element('video-fps').value='2';
+  sequence.dispatchEvent(new Event('click'));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(editions,1);
+  assert.equal(element('video-progress').max,48);
+  assert.equal(sequence.disabled,false);
+  controller.clear();
+  assert.ok(sequence.disabled && save.disabled);
+});

@@ -11,7 +11,7 @@
     if (!Number.isInteger(width) || !Number.isInteger(height) || width<1 || height<1 || rgba?.length!==width*height*4) {
       throw Error('Motion matching requires a complete RGBA frame.');
     }
-    const factor=Math.min(1,204/Math.max(width,height));
+    const factor=Math.min(1,256/Math.max(width,height));
     const w=Math.max(1,Math.round(width*factor)), h=Math.max(1,Math.round(height*factor));
     const rgb=new Uint8Array(w*h*3),sx=width/w,sy=height/h;
     let paper=0;
@@ -45,7 +45,7 @@
       }
       levels.push(level(nw,nh,next));
     }
-    const step=clamp(Math.floor(Math.min(w,h)/8),5,9);
+    const step=clamp(Math.floor(Math.min(w,h)/8),5,paper>w*h*.35?9:7);
     const cols=Math.ceil(w/step),rows=Math.ceil(h/step),features=new Array(rows*cols);
     // Integral structure tensor: a patch with two independent image gradients
     // constrains both directions, unlike a long straight edge.
@@ -279,6 +279,39 @@
         dx+=mix*(cx-dx);dy+=mix*(cy-dy);
         a+=mix*(global.a-a);b+=mix*(global.b-b);
         c=Math.max(c,mix*global.weight*.87);
+      }
+      // A minority surface (a moving sleeve in front of a static stage) can
+      // have a well-matched feature and still lose the cell's majority fit.
+      // Compare the nearby measured displacements using the agent's own patch.
+      if (!prev.support) {
+        const ox=Math.round(px),oy=Math.round(py);
+        if(ox>=1 && oy>=1 && ox<w-1 && oy<h-1){
+          const origin=3*(oy*w+ox);
+          function residual(vx,vy){
+            const u=Math.round(px+vx),v=Math.round(py+vy);
+            if(u<1||v<1||u>=w-1||v>=h-1)return Infinity;
+            const target=3*(v*w+u), stride=3*w;
+            let err=0;
+            for(let ch=0;ch<3;ch++){
+              const i=origin+ch,j=target+ch;
+              err+=Math.abs(src[i]-dst[j])*2+Math.abs(src[i-3]-dst[j-3])+
+                Math.abs(src[i+3]-dst[j+3])+Math.abs(src[i-stride]-dst[j-stride])+Math.abs(src[i+stride]-dst[j+stride]);
+            }
+            return err/18;
+          }
+          let best=residual(dx,dy);
+          if(best>4){
+            let vx=dx,vy=dy;
+            for(let gy=Math.max(0,iy-1);gy<=Math.min(rows-1,iy+1);gy++)for(let gx=Math.max(0,ix-1);gx<=Math.min(cols-1,ix+1);gx++){
+              const f=marked[gy*cols+gx];
+              if(!f || f.weight<.25 || Math.abs(f.dx-dx)+Math.abs(f.dy-dy)<.8)continue;
+              const d=(f.x-px)**2+(f.y-py)**2;
+              const score=residual(f.dx,f.dy)+1.8+.025*d/step+2*(1-f.weight);
+              if(score<best){best=score;vx=f.dx;vy=f.dy;}
+            }
+            if(vx!==dx||vy!==dy){dx=vx;dy=vy;a=b=0;c=Math.max(c,.60);}
+          }
+        }
       }
       const nx=px+dx,ny=py+dy;
       if(nx<-.5||nx>=w-.5||ny<-.5||ny>=h-.5)return out;

@@ -199,13 +199,19 @@
     }
     return {width, height, tones,rgba:data,...(preview ? {url:canvas.toDataURL('image/png')} : {})};
   }
+  const imageStudies = {
+    color: ['Scarlet Macaws', 'assets/macaws-source.jpg'],
+    'great-wave': ['Under the Wave off Kanagawa', 'assets/great-wave-source.jpg'],
+    carina: ['Carina in Infrared', 'assets/carina-source.jpg'],
+    'phase-portrait': ['Phase Portrait', 'assets/phase-portrait-source.png']
+  };
   async function readImage(file,sample='color') {
     videoPress?.clear(); replayGif?.cancel();
     const ticket = ++sourceGeneration;
     decoding = true;
     stop(); controls(); say('Reading image…');
-    const colorStudy=sample==='color';
-    const url = file ? URL.createObjectURL(file) : colorStudy ? 'assets/folded-spectrum.svg' : 'assets/undulant.jpg';
+    const study = imageStudies[sample] || imageStudies.color;
+    const url = file ? URL.createObjectURL(file) : study[1];
     try {
       const image = new Image();
       image.src = url;
@@ -213,7 +219,7 @@
       if (ticket !== sourceGeneration) return;
       if (!image.naturalWidth || !image.naturalHeight) throw new Error('Empty image');
       const frame = toInk(image);
-      const name = file ? file.name : colorStudy ? 'Folded spectrum' : 'Undulant · side elevation';
+      const name = file ? file.name : study[0];
       // Keep the last complete edition intact until the new source has a valid result.
       const previous = source;
       source = {...frame, name, url, local:Boolean(file)};
@@ -834,7 +840,7 @@
     el('source-name').textContent=name;
   }
   videoPress = PlateVideo.mount({
-    prepareMovie() {
+    prepareMovie(study) {
       ++sourceGeneration;
       decoding=false;
       clearTimeout(scaleTimer); scaleTimer=0;
@@ -846,7 +852,13 @@
       if (press!=='emoji') scales[mode]=Number(el('mark-scale').value);
       press='emoji'; el('press-mode').value=press; document.body.dataset.pressMode=press;
       const population=el('population');
-      if (Number(population.value)<moviePreset.population) population.value=String(moviePreset.population);
+      if (study) {
+        population.value=String(study.population);
+        el('emoji-paper').value=study.paper;
+        document.body.style.setProperty('--emoji-paper',study.paper);
+      } else if (Number(population.value)<moviePreset.population) {
+        population.value=String(moviePreset.population);
+      }
       scales.emoji=moviePreset.scale;
       el('mark-scale').max=300; el('mark-scale').value=moviePreset.scale;
       if (!el('seed').checkValidity() || !Number.isInteger(el('seed').valueAsNumber)) el('seed').value='17';
@@ -854,7 +866,7 @@
     },
     sourceFrame(video,name,sample) {
       selectVideoFrame(video,name);
-      if (sample) el('sample-source').value='motion';
+      if (sample) el('sample-source').value=sample==='assets/concert-source.mp4'?'motion':'gallery-video';
       controls();
     },
     printFrame(video,name) {
@@ -895,7 +907,8 @@
           },signal);
           if (data.geometry) {
             geometry=data.geometry;
-            if (data.order) {order=data.order;glyphs=data.glyphs;}
+            if (data.order) order=data.order;
+            if (data.glyphs) glyphs=data.glyphs;
             if (data.held && lastFilmFrame) return lastFilmFrame;
           } else if (data.tracked) data.moves=firstMoves.filter(move=>data.placements[move.region]);
           else if (tracking && data.moves.length) firstMoves=data.moves;
@@ -927,10 +940,7 @@
   PlateEmojiLibrary.browse(entries=>{ cancelExports(); emojiDraft=entries.slice(); renderChoices(); });
   document.body.dataset.pressMode=press;
   el('mark-scale').value=scales[press==='emoji'?'emoji':mode];
-  const movingStudy=new URLSearchParams(location.search).get('study')==='ribbon-current';
+  const movingStudy=new URLSearchParams(location.search).get('study');
   renderChoices(); controls();
-  if (movingStudy) {
-    el('sample-source').value='motion';
-    videoPress.loadSample();
-  } else readImage(null);
+  if (!movingStudy || !videoPress.loadSample(movingStudy)) readImage(null);
 })();

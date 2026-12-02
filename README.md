@@ -1,59 +1,92 @@
 # Raster Rodeo
 
-Raster Rodeo is a browser-based printmaking studio by James Kubiniec. Give it a picture and up to 15,000 agents. Each agent bids for a spot on the page, leaves one mark, and retires. From a distance the marks form a picture. Up close you can inspect the decision behind each one.
+**An emoji print studio by James Kubiniec.** Give an image to 10,000 emoji agents and each wins a place to print. Give them a film and they carry their marks into the next frame. Turn the population up to 15,000 for a denser print. The work happens in your browser.
 
-[Open the studio](https://jkubiniec.github.io/raster-rodeo/) · [Source on GitHub](https://github.com/jkubiniec/raster-rodeo) · [Original edition, v1.0.0](https://github.com/jkubiniec/raster-rodeo/tree/v1.0.0)
+[Open the iPhone video sequencer](https://jkubiniec.github.io/raster-rodeo/#movie-stage) · [Watch the full video gallery](https://jkubiniec.github.io/raster-rodeo/videos.html) · [See the original edition](https://github.com/jkubiniec/raster-rodeo/tree/v1.0.0)
+
+## Motion studies
+
+Watch the moving previews here. Select one to play its full 24 fps MP4 in the gallery. Pause and switch between **Emoji print** and **Source video** to compare the same frame. **Sequence this source** opens the original footage in the studio for your own edition.
+
+### RocHaus Live
+
+[![The singer raises her hand through violet stage lighting, shown alongside the emoji print.](examples/concert-preview.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#concert)
+
+A microphone passes in front of the singer’s face. Violet emoji on black paper pick out the changing line of her shoulders. **10,000 agents · 180 frames · 7.5 seconds.** U.S. Marine Corps video by Hannah Kear, filmed at Rookies RocHaus in West Dundee, Illinois. Silent excerpt from 02:12–02:19.5. [Original footage and public-domain credit](https://www.dvidshub.net/video/970774/quantico-marine-rock-band-performs-rookies-rochaus-chicago-marine-week-2025-b-roll) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/concert-print.mp4)
+
+### Betsy Ross Dance
+
+[![A 1903 stage dancer turns and kicks as her printed skirt sweeps across the frame.](examples/dance-preview.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#dance)
+
+Little Anita turns, lifts one knee and opens her skirt against a painted backdrop. **15,000 agents · 192 frames · 8 seconds.** G. W. Bitzer photographed this ballet-influenced variety dance in 1903. The silent crop uses 00:46–00:54 of the Library of Congress viewing copy and keeps the held frames of the archival transfer. [Original film, Library of Congress Paper Print Collection](https://www.loc.gov/item/96520345/) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/dance-print.mp4)
+
+### Octopus Crawl
+
+[![An octopus extends and folds its arms over the seafloor in the source and the emoji print.](examples/octopus-preview.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#octopus)
+
+At a depth of about 530 metres, several arms move in different directions against a mottled seafloor. **10,000 agents · 144 frames · 6 seconds.** Silent excerpt from 00:14–00:20. Video courtesy of NOAA Ocean Exploration, Gulf of Mexico 2018. [Original ROV footage](https://oceanexplorer.noaa.gov/multimedia/video-shorts-ex1803-octopus1/) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/octopus-print.mp4)
+
+### Artemis I
+
+[![The Artemis I rocket rises past the tower, with the expanding plume translated into emoji.](examples/launch-preview.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#launch)
+
+A hard-edged rocket moves through a plume that keeps changing shape. **15,000 agents · 168 frames · 7 seconds.** A silent crop of NASA Kennedy Space Center’s slow-motion liftoff footage condenses 00:29–00:50 into seven seconds. [Original NASA footage](https://images.nasa.gov/details/KSC-20221116--MH-FMX-01-0001-Artemis_1_slowmo_liftoff-3314595) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/launch-print.mp4)
+
+### Tidal Orbits
+
+[![Four marbled spheres orbit, overlap and re-emerge as fields of colored emoji.](examples/tidal-orbits-preview.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#tidal-orbits)
+
+Four marbled spheres and three satellites turn on separate paths. Watch the amber sphere disappear behind the others and come back into view. **15,000 agents · 144 frames · 6 seconds.** Original portrait-format animation created for this edition. [Source film](https://jkubiniec.github.io/raster-rodeo/assets/tidal-orbits-source.mp4) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/tidal-orbits-print.mp4)
 
 ## Gallery
 
-These replays follow the original auction order. Each holds on the finished print before looping.
+These five image replays build the finished artwork in its actual auction order. Select a replay for the finished image.
 
 ### A portrait in 10,000 emoji
 
-![Scattered emoji accumulate on white paper until they form a smiling portrait with dark hair, a vest and a teal background.](examples/portrait-replay.gif)
+[![Scattered emoji accumulate on white paper into a smiling portrait with a teal backdrop.](examples/portrait-replay.gif)](examples/10000-agent-emoji-print.png)
 
-**10,000 agents · 460 distinct Apple emoji · 279% scale.** The marks overlap densely enough to build facial features and shadows. On this print the first spot drew 10,000 bids and the last drew one, for 50,005,000 bids in all. The exported SVG keeps every agent’s mark editable as a placement and embeds the glyph images so the portrait travels with its colors intact. [View the still portrait (PNG)](examples/10000-agent-emoji-print.png) · [Download the original print (SVG, 16.1 MiB)](examples/10000-agent-emoji-print.svg?raw=1)
+The original portrait uses **10,000 agents, 460 distinct Apple emoji and 279% scale**. Overlapping marks make the face and shadows readable at a distance. The first spot drew 10,000 bids and the last drew one. [Full-size PNG](examples/10000-agent-emoji-print.png) · [Editable original SVG](examples/10000-agent-emoji-print.svg?raw=1)
 
-### Folded spectrum
+### Scarlet Macaws
 
-![Red strawberries, green broccoli and blue butterflies collect into a ribbon that loops over white paper.](examples/folded-spectrum-replay.gif)
+[![Bright feathers and red birds take shape from individual emoji placements.](examples/macaws-replay.gif)](examples/macaws-print.jpg)
 
-**3,000 agents · three emoji teams · 115% scale.** Each team can print only its own emoji. The strawberry, broccoli and butterfly agents bid most strongly where their colors fit the ribbon. The smaller scale leaves enough paper showing to pick out individual marks.
+Red flight feathers stand out against foliage made of small green marks. Full-catalog emoji print from a public-domain U.S. Fish and Wildlife Service photograph. [Original photograph, USFWS](https://www.fws.gov/media/scarlet-macaw)
 
-### Undulant
+### Under the Wave off Kanagawa
 
-![Cyan, gold and magenta silhouettes build a rippling relief on black paper, with brighter colors appearing where shapes overlap.](examples/undulant-replay.gif)
+[![An emoji print rebuilds Hokusai’s sweeping blue wave and branching foam.](examples/great-wave-replay.gif)](examples/great-wave-print.jpg)
 
-**3,000 agents · three vector teams · 170% scale.** Swallows, oak leaves and hares redraw a side view of Kubiniec’s *Undulant* relief. Each team prints in a single ink. Screen blending between the team layers makes their intersections brighter.
+Watch for the fingertips of white foam above the blue crest. Printed from Katsushika Hokusai’s woodblock in the Metropolitan Museum of Art’s Open Access collection. [Original woodblock, The Met](https://www.metmuseum.org/art/collection/search/45434)
 
-A second study pans, rotates and zooms across the original photograph. Watch the relief on the left and its 10,000-emoji print on the right at 24 fps. [Watch the moving comparison](https://jkubiniec.github.io/raster-rodeo/assets/undulant-motion-proof.mp4)
+### Carina in Infrared
 
-### Ribbon current in motion
+[![Clusters of emoji reveal stars and dust in an infrared study of the Carina Nebula.](examples/carina-replay.gif)](examples/carina-print.jpg)
 
-A 15-second color ribbon folds and crosses itself. Each of 10,000 agents carries its emoji through the moving bands. The example uses 285% scale, 24 fps and seed 17. [Open the moving study](https://jkubiniec.github.io/raster-rodeo/?study=ribbon-current) · [Watch the MP4 print](https://jkubiniec.github.io/raster-rodeo/assets/ribbon-current-print.mp4)
+Dense clouds and tiny points of starlight share a field of black paper. Source image by ESO/T. Preibisch, transformed into an emoji print. [Original VLT image](https://www.eso.org/public/images/eso1208db/) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 
-## Make a print or a clip
+### Phase Portrait
 
-1. Open the studio and choose *Folded spectrum*, *Undulant* or an image from your device. The emoji press starts with 10,000 agents at 285% scale. For a denser still, choose **15,000** under **Agents**, then **Run new match**. You can also change the scale and seed.
-2. In **Emoji raster**, run the full catalog for automatic color matching. To give each team a specific mark, use **Pick emoji teams**, select two or more, then **Run team match**. One pick makes a solo proof. **Vector screens** lets you use Dot, Hatch, Stair, the built-in shapes or your own SVG mark.
-3. Run the match and scrub through its turns. In **Inspect print**, select a mark to see which agent won. For emoji, the inspector also shows the source color, rotation and scale. Choose **Export PNG** for a finished image, **Export SVG** to edit the placements, or **Save replay GIF** to watch the sheet fill up from the first turn. All three include the whole match even if replay is paused.
-4. On an iPhone, **Export PNG** opens **Save to Photos**. Tap **Share PNG**, then **Save Image** in the iOS share sheet. If file sharing is unavailable, touch and hold the full-resolution preview and choose **Save to Photos** or **Save Image**. **Save to Files** is also available.
+[![Three inks accumulate along the interlocking loops of a parametric drawing.](examples/phase-portrait-replay.gif)](examples/phase-portrait-print.jpg)
 
-### Print a moving image
+Two oscillating curves wind through one another. The vector teams turn this original line drawing into separate ink impressions, visible where the loops cross on black paper.
 
-Choose **Import video** to print a clip from your device, or open the [moving ribbon study](https://jkubiniec.github.io/raster-rodeo/?study=ribbon-current). Import starts a silent MP4 of the entire clip at 960 pixels on the long edge. The studio follows the source frame rate up to 24 fps, including 23.976 fps. A 24 fps clip gets one tracking update and one printed frame per source frame. When the source rate is unavailable, the studio uses 24 fps. Video imports use 10,000 emoji agents at 285% scale by default. To print all frames with 15,000 agents, choose **15,000** under **Agents** before importing. The press uses your selected emoji teams, or the full catalog if you haven’t picked any. Keep the studio open while it renders. The preview shows the frames as they are printed.
+## Print a video on iPhone
 
-In **Track emoji together**, the first printable frame assigns each agent a glyph. On the next frame, the tracker compares local color and texture with the preceding frame. Each agent starts with its last position, size and angle. Nearby agents with compatible motion share their estimates, so a group can spread as the image zooms in or turn together as the camera rotates. On a band of color that folds or stretches, crowded agents can move toward nearby open space in the same pigment. An occluded mark keeps its original owner and glyph. Fast cuts and featureless areas can still make a match ambiguous.
+1. **Import video** opens the picker and shows the source and its frame count.
+2. **Sequence all frames** prints the whole clip from its beginning. Keep the studio open while it works. Video defaults to 10,000 emoji at 285% scale. Choose **15,000** under **Agents** for a denser print.
+3. **Save / send video** attaches the finished MP4 to the iPhone share sheet. Choose **Save Video** for Photos, or pick Messages or AirDrop to send it. On browsers without file sharing, the same button downloads the MP4.
 
-The motion search runs once per frame in a Web Worker. Thousands of agents reuse the results and exchange motion locally. The finished MP4 plays in the native video player.
+The output is a silent H.264 MP4 at 960 pixels on its long edge. The studio follows source cadence through 24 fps, including 23.976 fps. An unrecognized source rate uses 24 fps. Rendering time depends on the device, clip length and agent count. **More video options** includes segment exports, animated SVG, and GIF.
 
-When the movie is ready, use **Play print** or the native player controls. On iPhone, tap **Save to Photos**, then **Save Video**. If the browser offers **Save to Files**, save the MP4, open it in Files, tap Share and choose **Save Video**.
+## Inside the press
 
-**More video options** lets you print a still frame, change the start or duration, choose 2–24 fps, or export an animated SVG or GIF. **Redraw each frame** runs a fresh auction for every frame. Vector screens also use independent auctions.
+A still match assigns one mark per agent using the color and tone of the source. Choose the full emoji catalog for automatic matching, pick several emoji to give each its own team, or use **Vector screens** to compete with Dot, Hatch, Stair and SVG shapes. **Inspect print** reveals the owner, source color, angle and scale of a mark. Export PNG or SVG for the finished print, or **Save replay GIF** for the auction. PNG and GIF exports render at 2,048 pixels on the long edge.
 
-Still PNGs, match replay GIFs and video GIFs render at 2,048 pixels on the long edge and preserve the print’s aspect ratio. A GIF stores up to 256 colors per frame.
+For video, each agent compares image patches between frames and checks nearby agents before moving, rotating or resizing its stamp. When a subject uncovers the background, agents can fade out and reappear in an empty patch. For black-and-white film, each agent stays close to its starting cell and adjusts to the light passing through it. The full catalog can supply a new shade. Agents on a hand-picked team keep their chosen emoji. In a white-paper test of the concert clip, the previous tracker left 38% of the darker source area blank at the end. The revised tracker left 3%. The black-paper gallery edition lets the singer’s violet silhouette stand out against the unlit stage. Fast hands and archival grain still challenge the tracker. The five examples above are real browser exports. James Kubiniec developed this edition with Codex. GPT-6.2 Astra contributed to the motion tracker and the frame-aligned comparison viewer.
 
-Images, videos and bidding stay in your browser. The auction runs in a Web Worker. A still print is repeatable with the same input, seed, settings and available artwork.
+The appearance of U.S. Department of Defense visual information does not imply or constitute DoD endorsement.
 
 ## Drawing tools and artwork
 
