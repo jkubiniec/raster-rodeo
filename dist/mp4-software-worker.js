@@ -42,7 +42,8 @@ self.onmessage=async({data})=>{
       codec._initialize?.();
       input=codec.setup(data.width,data.height,Math.max(1,Math.round(data.fps)));
       if (!input) throw Error('Insufficient memory for the software movie encoder.');
-      bytesPerFrame=Math.round(Math.min(14000000,Math.max(1800000,data.width*data.height*Math.max(12,data.fps)*.5))/(8*data.fps));
+      const bitrate=data.bitrate ?? Math.min(14000000,Math.max(1800000,data.width*data.height*Math.max(12,data.fps)*.5));
+      bytesPerFrame=Math.round(bitrate/(8*data.fps));
       self.postMessage({ready:true});return;
     }
     new Uint8Array(codec.memory.buffer,input,data.rgba.byteLength).set(new Uint8Array(data.rgba));

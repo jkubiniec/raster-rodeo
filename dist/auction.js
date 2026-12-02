@@ -125,8 +125,8 @@
     const shapeTeams = options.shapeTeams === true;
     const single = options.singleImpression === true;
     const minimum = shapeTeams ? 1 : 3;
-    if (!Number.isInteger(population) || population < minimum || population > 15000) {
-      throw new RangeError("Population must be a whole number between " + minimum + " and 15,000.");
+    if (!Number.isInteger(population) || population < minimum || population > 25000) {
+      throw new RangeError("Population must be a whole number between " + minimum + " and 25,000.");
     }
     // Three-agent callers keep their original families. A four-way match
     // always puts at least one bidder behind each of the four screens.
@@ -190,6 +190,39 @@
       appetite[agent] = 0.9 + 0.2 * draw();
     }
 
+    // In a one-impression auction, every active bidder still has its original
+    // purse. Group nearby personal preferences to bound the best possible
+    // offer, including the full seeded variation. Only a strictly lower
+    // upper bound can skip a group, so equal bids still use the same tie keys.
+    const grouped = single && population >= 1024 && teamCount * 160 <= population;
+    let groups = [{bidders, length:population}];
+    if (grouped) {
+      const byKey = new Map();
+      for (let agent = 0; agent < population; agent++) {
+        const family = families[agent], tone = favoriteTone[agent];
+        const x = focusX[agent], y = focusY[agent], multiplier = appetite[agent];
+        const band = Math.max(0, Math.min(4, Math.floor((multiplier - .9) / .04)));
+        const octant = (tone >= .5 ? 4 : 0) + (x >= .5 ? 2 : 0) + (y >= .5 ? 1 : 0);
+        const key = (family * 5 + band) * 8 + octant;
+        let group = byKey.get(key);
+        if (!group) {
+          group = {family, bidders:[], length:0, maxAppetite:0, minTone:1, maxTone:0,
+            minX:1, maxX:0, minY:1, maxY:0};
+          byKey.set(key, group);
+        }
+        group.bidders.push(agent);
+        group.length++;
+        group.maxAppetite = Math.max(group.maxAppetite, multiplier);
+        group.minTone = Math.min(group.minTone, tone);
+        group.maxTone = Math.max(group.maxTone, tone);
+        group.minX = Math.min(group.minX, x);
+        group.maxX = Math.max(group.maxX, x);
+        group.minY = Math.min(group.minY, y);
+        group.maxY = Math.max(group.maxY, y);
+      }
+      groups = [...byKey.values()].sort((a, b) => b.maxAppetite - a.maxAppetite);
+    }
+
     const owners = new Array(board.length).fill(-1);
     const familyPoints = new Array(profiles ? teamCount : 4).fill(0);
     const moves = [];
@@ -235,36 +268,46 @@
       let winner = -1;
       let winningBid = -1;
       let winningKey = -1;
-      let winnerSlot = -1;
+      let winnerSlot = -1, winnerGroup;
       let runnerUp = -1;
       let runnerUpBid = -1;
       let runnerUpKey = -1;
 
       // Snapshot auction. No score, ownership, or purse changes during this loop.
       bidCount += active;
-      for (let slot = 0; slot < active; slot++) {
-        const agent = bidders[slot];
-        const toneFit = 1 - Math.abs(favoriteTone[agent] - region.tone);
-        const distance = Math.abs(focusX[agent] - region.x) + Math.abs(focusY[agent] - region.y);
-        const variation = mix32(agent ^ variationSalt) * UNIT;
-        const valuation = base[families[agent]] + 17 * toneFit + 18 * (1 - 0.5 * distance) + 12 * variation;
-        const bid = Math.min(credits[agent] - unplayed, Math.max(1, Math.round(appetite[agent] * valuation)));
-        // Most bids will never enter the top two and need no tiebreak draw.
-        if (bid < runnerUpBid) continue;
-        // mix32 is a permutation, so every tied agent has a unique seeded rank.
-        const key = mix32(agent ^ tieSalt);
-        if (bid > winningBid || (bid === winningBid && key > winningKey)) {
-          runnerUp = winner;
-          runnerUpBid = winningBid;
-          runnerUpKey = winningKey;
-          winner = agent;
-          winningBid = bid;
-          winningKey = key;
-          winnerSlot = slot;
-        } else if (bid > runnerUpBid || (bid === runnerUpBid && key > runnerUpKey)) {
-          runnerUp = agent;
-          runnerUpBid = bid;
-          runnerUpKey = key;
+      for (const group of groups) {
+        if (grouped) {
+          const toneGap = Math.max(0, group.minTone - region.tone, region.tone - group.maxTone);
+          const dx = Math.max(0, group.minX - region.x, region.x - group.maxX);
+          const dy = Math.max(0, group.minY - region.y, region.y - group.maxY);
+          const maximum = base[group.family] + 17 * (1 - toneGap) + 18 * (1 - .5 * (dx + dy)) + 12;
+          if (Math.max(1, Math.round(group.maxAppetite * maximum)) < runnerUpBid) continue;
+        }
+        for (let slot = 0; slot < group.length; slot++) {
+          const agent = group.bidders[slot];
+          const toneFit = 1 - Math.abs(favoriteTone[agent] - region.tone);
+          const distance = Math.abs(focusX[agent] - region.x) + Math.abs(focusY[agent] - region.y);
+          const variation = mix32(agent ^ variationSalt) * UNIT;
+          const valuation = base[families[agent]] + 17 * toneFit + 18 * (1 - 0.5 * distance) + 12 * variation;
+          const bid = Math.min(credits[agent] - unplayed, Math.max(1, Math.round(appetite[agent] * valuation)));
+          // Most bids will never enter the top two and need no tiebreak draw.
+          if (bid < runnerUpBid) continue;
+          // mix32 is a permutation, so every tied agent has a unique seeded rank.
+          const key = mix32(agent ^ tieSalt);
+          if (bid > winningBid || (bid === winningBid && key > winningKey)) {
+            runnerUp = winner;
+            runnerUpBid = winningBid;
+            runnerUpKey = winningKey;
+            winner = agent;
+            winningBid = bid;
+            winningKey = key;
+            winnerSlot = slot;
+            winnerGroup = group;
+          } else if (bid > runnerUpBid || (bid === runnerUpBid && key > runnerUpKey)) {
+            runnerUp = agent;
+            runnerUpBid = bid;
+            runnerUpKey = key;
+          }
         }
       }
 
@@ -289,7 +332,10 @@
         ...(single ? {vector: region.id, bidders: active} : {})
       });
       // Removal follows scoring, after all remaining agents submitted a bid.
-      if (single) bidders[winnerSlot] = bidders[--active];
+      if (single) {
+        active--;
+        winnerGroup.bidders[winnerSlot] = winnerGroup.bidders[--winnerGroup.length];
+      }
     }
 
     return {

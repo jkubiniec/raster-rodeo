@@ -87,7 +87,7 @@ test('15,000 selected-team bidders make 112,507,500 bids and retire after their 
   assert.ok(rightTeam/interior>.94);
 });
 
-test('the placement engine and auction reject populations above 15,000',()=>{
-  assert.throws(()=>PlateVectorPress.analyze(image(),15001),/15,000/);
-  assert.throws(()=>PlateAuction.run([],15001,0,{singleImpression:true}),/15,000/);
+test('the placement engine and auction reject populations above 25,000',()=>{
+  assert.throws(()=>PlateVectorPress.analyze(image(),25001),/25,000/);
+  assert.throws(()=>PlateAuction.run([],25001,0,{singleImpression:true}),/25,000/);
 });

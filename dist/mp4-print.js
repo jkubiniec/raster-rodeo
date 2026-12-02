@@ -20,6 +20,21 @@
     const even=n=>Math.max(2,2*Math.round(n*factor/2));
     return {width:even(sourceWidth),height:even(sourceHeight)};
   }
+  function printDimensions(width,height,quality='auto') {
+    const edge=quality==='standard' ? 960 : quality==='fine' ? 1920 : Math.max(960,Math.min(1920,Math.max(width,height)));
+    const result=dimensions(width,height,edge);
+    // Wide and tall sources can reach a 1920-pixel edge. Square prints share
+    // the same pixel budget, including when the software encoder is needed.
+    const pixels=1920*1080;
+    if (result.width*result.height<=pixels) return result;
+    const factor=Math.sqrt(pixels/(result.width*result.height));
+    return {width:2*Math.floor(result.width*factor/2),height:2*Math.floor(result.height*factor/2)};
+  }
+  function targetBitrate({width,height,fps,quality}) {
+    const standard=quality==='standard';
+    return Math.max(1800000,Math.min(standard ? 14000000 : 32000000,
+      Math.round(width*height*Math.max(12,fps)*(standard ? .5 : .85))));
+  }
   function valid({width,height,fps}) {
     return [width,height].every(n=>Number.isInteger(n)&&n>=2&&n<=65534&&n%2===0) &&
       Number.isFinite(fps)&&fps>0&&fps<=120;
@@ -51,15 +66,26 @@
   }
   async function select(options) {
     if (!valid(options) || typeof VideoEncoder==='undefined' || typeof VideoFrame==='undefined') return null;
-    const {width,height,fps}=options, key=[width,height,fps].join('/');
+    const {width,height,fps}=options, bitrate=targetBitrate(options);
+    const key=[width,height,fps,bitrate].join('/');
     if (!profiles.has(key)) {
       profiles.set(key,(async()=>{
-        const bitrate=Math.max(1800000,Math.min(14000000,Math.round(width*height*Math.max(12,fps)*.5)));
-        // Baseline has no reordered B-frames. The real encoding probe also
-        // checks that the browser produces AVC configuration data for an MP4.
-        for (const codec of ['avc1.42E01F','avc1.42001F','avc1.42E028','avc1.420028']) {
-          const config={codec,width,height,framerate:fps,bitrate,latencyMode:'realtime',avc:{format:'avc'}};
-          if (await inspect(config)) return config;
+        // Constrained Baseline has no reordered B-frames. Check the macroblock
+        // and bitrate limits so the level advertised in the MP4 fits the print.
+        const blocks=Math.ceil(width/16)*Math.ceil(height/16);
+        const levels=[
+          {hex:'1F',maxBlocks:3600,perSecond:108000,bps:14000000},
+          {hex:'28',maxBlocks:8192,perSecond:245760,bps:20000000},
+          {hex:'29',maxBlocks:8192,perSecond:245760,bps:50000000}
+        ].filter(level=>blocks<=level.maxBlocks && blocks*fps<=level.perSecond);
+        // Try the requested quality, then a lower rate on older encoders.
+        levels.sort((a,b)=>Number(a.bps<bitrate)-Number(b.bps<bitrate));
+        for (const level of levels) {
+          for (const profile of ['42E0','4200']) {
+            const config={codec:'avc1.'+profile+level.hex,width,height,framerate:fps,
+              bitrate:Math.min(bitrate,level.bps),latencyMode:'realtime',avc:{format:'avc'}};
+            if (await inspect(config)) return config;
+          }
         }
         return null;
       })());
@@ -73,8 +99,8 @@
     try {return await (await software()).supported(options);} catch {return false;}
   }
 
-  async function create({width,height,fps,signal,frameCount}) {
-    const options={width,height,fps};
+  async function create({width,height,fps,signal,frameCount,quality}) {
+    const options={width,height,fps,quality};
     if (!valid(options)) throw Error('MP4 requires even dimensions and a positive frame rate.');
     signal?.throwIfAborted();
     const config=await select(options);
@@ -82,7 +108,7 @@
     if (!config) {
       if (softwareUrl && typeof Worker!=='undefined') {
         const fallback=await software();
-        if (await fallback.supported(options)) return fallback.create({...options,signal,frameCount});
+        if (await fallback.supported(options)) return fallback.create({...options,signal,frameCount,bitrate:targetBitrate(options)});
       }
       throw Error('This browser cannot encode H.264 MP4 at these settings. Try another browser or export GIF.');
     }
@@ -156,5 +182,5 @@
     }
     return {codec:config.codec,backend:'native',addFrame,finish,cancel};
   }
-  globalThis.RodeoMp4=Object.freeze({dimensions,supported,create});
+  globalThis.RodeoMp4=Object.freeze({dimensions,printDimensions,supported,create});
 })();

@@ -120,19 +120,19 @@
     return {add,blob};
   }
 
-  function outputSize(format,sourceWidth,sourceHeight) {
-    if (format==='mp4') return RodeoMp4.dimensions(sourceWidth,sourceHeight);
+  function outputSize(format,sourceWidth,sourceHeight,quality='auto') {
+    if (format==='mp4') return RodeoMp4.printDimensions(sourceWidth,sourceHeight,quality);
     return RodeoGif.dimensions(sourceWidth,sourceHeight);
   }
 
-  function rasterAnimation(format,plan,paper,signal) {
+  function rasterAnimation(format,plan,paper,signal,dimensions,quality) {
     let encoder,width,height;
     async function add(sheet,i) {
       const direct=sheet instanceof HTMLCanvasElement;
       if (!encoder) {
         if (direct) { width=sheet.width; height=sheet.height; }
-        else { const box=sheet.viewBox.baseVal; ({width,height}=outputSize(format,box.width,box.height)); }
-        const options={width,height,fps:plan.fps,frameCount:plan.times.length,signal};
+        else { const box=sheet.viewBox.baseVal; ({width,height}=dimensions || outputSize(format,box.width,box.height)); }
+        const options={width,height,fps:plan.fps,frameCount:plan.times.length,signal,quality};
         encoder=format==='mp4' ? await RodeoMp4.create(options) : RodeoGif.create(options);
       }
       const frame=direct ? sheet : await RodeoGif.rasterize(sheet,width,height,paper,signal);
@@ -153,6 +153,7 @@
     const sequence=el('sequence-video'), share=el('save-video-photo'), save=el('download-video-print');
     const extra=el('video-extra-result'), extraSave=el('download-video-animation'), link=el('video-animation-preview');
     const hint=el('movie-save-hint'), range=el('video-range');
+    const videoQuality=el('video-quality');
     const motionHelp=el('video-motion-help'), trackingHelp=motionHelp.textContent;
     const status=text=>{el('video-status').textContent=text;};
     let file=null, url='', sourceReady=false, outputURL='', extraURL='', movie=null, filename='';
@@ -162,6 +163,7 @@
     function controls() {
       const busy=Boolean(loading || job), disabled=busy || !sourceReady;
       for (const field of [sequence,slider,frameButton,movieButton,gifButton,svgButton]) field.disabled=disabled;
+      videoQuality.disabled=busy;
       share.disabled=busy || !movie || sharing===movie;
       preview.hidden=!sourceReady || busy || (Boolean(movie) && !options.open);
       stage.dataset.next=busy ? 'busy' : movie ? 'save' : sourceReady ? 'sequence' : 'import';
@@ -172,6 +174,11 @@
       const rate=el('video-fps').value;
       return timeline(Number(slider.value),value==='rest' ? value : Number(value),rate==='auto' ? sourceFps : Number(rate),preview.duration,singleFrame);
     }
+    function updateQuality() {
+      if (!sourceReady) return;
+      const size=outputSize('mp4',preview.videoWidth,preview.videoHeight,videoQuality.value);
+      el('video-quality-size').textContent=size.width+' × '+size.height+' pixels';
+    }
     function updateRange() {
       if (!sourceReady) {range.textContent='The animation starts at the playhead.';return;}
       try {
@@ -181,6 +188,7 @@
     }
     function setPreset(study) {
       prepareMovie(study);
+      if (study) videoQuality.value=study.quality || 'auto';
       slider.value='0'; el('video-time-value').textContent=seconds(0);
       el('video-duration').value='rest'; el('video-fps').value='auto'; el('video-motion').value='track';
       motionHelp.textContent=trackingHelp;
@@ -240,6 +248,7 @@
         current.signal.throwIfAborted();
         sourceFps=rate;
         sourceReady=true;
+        updateQuality();
         slider.max=String(Math.max(0,Math.ceil(preview.duration*100)/100-.01));
         sourceFrame(preview,next.name,sampleURL);
         updateRange();
@@ -303,11 +312,14 @@
         const motion=whole ? 'track' : el('video-motion').value;
         meter.max=plan.times.length; meter.value=0;
         status('Preparing '+plan.times.length+' frames. Keep the studio open while it prints.');
-        press=await edition(signal,{motion,format});
+        const quality=videoQuality.value;
+        const dimensions=format==='mp4' ? outputSize(format,preview.videoWidth,preview.videoHeight,quality) : null;
+        press=await edition(signal,{motion,format,dimensions});
         signal.throwIfAborted();
         const meta=press.metadata;
-        el('movie-caption').textContent=[file.name,meta.agents.toLocaleString('en-US')+' agents',Math.round(meta.scale*100)+'%',seconds(plan.duration)].join(' · ');
-        writer=format==='svg' ? animation(plan,file.name,meta) : rasterAnimation(format,plan,meta.paper,signal);
+        el('movie-caption').textContent=[file.name,meta.agents.toLocaleString('en-US')+' agents',Math.round(meta.scale*100)+'%',seconds(plan.duration),
+          dimensions && dimensions.width+' × '+dimensions.height].filter(Boolean).join(' · ');
+        writer=format==='svg' ? animation(plan,file.name,meta) : rasterAnimation(format,plan,meta.paper,signal,dimensions,quality);
         // Once a frame has its own pixel buffer, the decoder can seek while the
         // worker prints it. Queue one seek and observe any rejection immediately.
         const decode=i=>{
@@ -383,6 +395,7 @@
     frameButton.addEventListener('click',()=>position(true));
     movieButton.addEventListener('click',()=>render('mp4'));gifButton.addEventListener('click',()=>render('gif'));
     svgButton.addEventListener('click',()=>render('svg'));
+    videoQuality.addEventListener('change',updateQuality);
     for (const id of ['video-duration','video-fps','video-motion']) el(id).addEventListener('change',()=>{
       cancel();updateRange();
       if (id==='video-motion') motionHelp.textContent=el(id).value==='track'
@@ -390,12 +403,12 @@
     });
     controls();
     const samples = new Map([
-      ['concert', {name:'RocHaus Live', population:10000, paper:'#000000'}],
-      ['dance', {name:'Betsy Ross Dance', population:15000, paper:'#ffffff'}],
-      ['octopus', {name:'Octopus Crawl', population:10000, paper:'#ffffff'}],
-      ['launch', {name:'Artemis I', population:15000, paper:'#ffffff'}],
-      ['tidal-orbits', {name:'Tidal Orbits', population:15000, paper:'#ffffff'}],
-      ['ribbon-current', {name:'Ribbon current', population:10000, paper:'#ffffff'}]
+      ['concert', {name:'RocHaus Live', population:10000, paper:'#000000', quality:'standard'}],
+      ['dance', {name:'Betsy Ross Dance', population:15000, paper:'#ffffff', quality:'standard'}],
+      ['octopus', {name:'Octopus Crawl', population:15000, paper:'#ffffff', quality:'fine'}],
+      ['launch', {name:'Artemis I', population:15000, paper:'#ffffff', quality:'standard'}],
+      ['tidal-orbits', {name:'Tidal Orbits', population:15000, paper:'#ffffff', quality:'standard'}],
+      ['ribbon-current', {name:'Ribbon current', population:10000, paper:'#ffffff', quality:'standard'}]
     ]);
     function loadSample(id='concert') {
       const study=samples.get(id);

@@ -9,6 +9,55 @@ test('MP4 frames keep the source orientation and round both dimensions to even i
   for(const args of [[0,1],[-2,3],[1,Infinity],[1,1,1]]) assert.throws(()=>RodeoMp4.dimensions(...args));
 });
 
+test('MP4 detail follows the source or redraws small prints within the software pixel budget',()=>{
+  const size=RodeoMp4.printDimensions;
+  assert.deepEqual(size(3840,2160),{width:1920,height:1080});
+  assert.deepEqual(size(1280,720),{width:1280,height:720});
+  assert.deepEqual(size(320,180),{width:960,height:540});
+  assert.deepEqual(size(540,960,'fine'),{width:1080,height:1920});
+  assert.deepEqual(size(1080,1920,'standard'),{width:540,height:960});
+  assert.deepEqual(size(2048,2048,'fine'),{width:1440,height:1440});
+  for (const [w,h] of [[3840,2717],[1281,1280],[109,127],[9983,93]]) {
+    for (const detail of ['auto','fine','standard']) {
+      const {width,height}=size(w,h,detail);
+      assert(width*height<=1920*1080 && Math.max(width,height)<=1920);
+      assert(width>=2 && height>=2 && width%2===0 && height%2===0);
+      assert(Math.abs(height-width*h/w)<3);
+    }
+  }
+});
+
+test('HD dense prints request a valid AVC level and fall back to the supported rate',async()=>{
+  const vm=require('node:vm'),fs=require('node:fs');
+  const accepted=[];
+  class VideoEncoder {
+    static async isConfigSupported(config) {return {supported:accepted.includes(config.codec)};}
+    constructor({output}) {this.output=output;}
+    configure(config) {observed.push(config);}
+    encode() {this.output({type:'key',byteLength:20},
+      {decoderConfig:{description:new Uint8Array([1,66,0,41,255,225,0])}});}
+    async flush() {}
+    close() {}
+  }
+  const observed=[];
+  const sandbox=vm.createContext({URL,location:{href:'https://example.org/mp4-print.js'},setTimeout,clearTimeout,
+    document:{createElement(){return {getContext(){return {fillRect(){}};}};}},
+    VideoEncoder,VideoFrame:class {close(){}},Uint8Array});
+  vm.runInContext(fs.readFileSync(require.resolve('../dist/mp4-print.js'),'utf8'),sandbox);
+  const movie=sandbox.RodeoMp4;
+  accepted.push('avc1.42E029','avc1.42E028','avc1.42E01F');
+  assert(await movie.supported({width:1920,height:1080,fps:24,quality:'fine'}));
+  assert.equal(observed.at(-1).codec,'avc1.42E029');
+  assert.equal(observed.at(-1).bitrate,32000000);
+  accepted.shift();
+  assert(await movie.supported({width:1080,height:1920,fps:24000/1001,quality:'fine'}));
+  assert.equal(observed.at(-1).codec,'avc1.42E028');
+  assert.equal(observed.at(-1).bitrate,20000000);
+  for (const quality of ['standard','auto']) assert(await movie.supported({width:960,height:540,fps:24,quality}));
+  assert.equal(observed.at(-2).bitrate,6220800);
+  assert.equal(observed.at(-1).bitrate,10575360);
+});
+
 test('missing or unsupported native encoding is explicit and aborts before creating an encoder',async()=>{
   const options={width:960,height:540,fps:12};
   assert.equal(await RodeoMp4.supported(options),false);

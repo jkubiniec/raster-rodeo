@@ -6,8 +6,23 @@
   const choices = Array.from(document.querySelectorAll('.study'));
   const file = document.getElementById('film-file');
   const error = document.getElementById('film-error');
+  const detail = document.getElementById('film-detail');
+  const detailFrame = document.getElementById('detail-frame');
   let current, view, pending, download, objectURL;
   const needsBlob = new Set();
+
+  function updateDetail() {
+    if (!detail.open || !current) {
+      detailFrame.replaceChildren();
+      return;
+    }
+    const image = new Image();
+    image.alt = current.dataset.detailAlt;
+    image.src = 'assets/' + current.hash.slice(1) + '-detail.gif';
+    detailFrame.replaceChildren(image);
+    document.getElementById('detail-caption').textContent =
+      current.querySelector('strong').textContent + ' · Loop from the emoji print';
+  }
 
   function releaseMedia() {
     download?.abort();
@@ -63,14 +78,15 @@
       button.setAttribute('aria-pressed', String(button.dataset.view === view));
     }
     document.getElementById('film-name').textContent = title;
-    document.getElementById('film-specs').textContent = [agents, '285% scale', study.dataset.paper || 'White paper', '24 fps', duration].join(' · ');
+    document.getElementById('film-specs').textContent = [agents, '285% scale', study.dataset.paper || 'White paper', study.dataset.printSize+' print', '24 fps', duration].join(' · ');
     document.getElementById('film-description').textContent = study.dataset.description;
     const credit = document.getElementById('film-credit');
     credit.textContent = study.dataset.credit;
     if (study.dataset.creditUrl) credit.href = study.dataset.creditUrl;
     else credit.removeAttribute('href');
     document.getElementById('film-sequence').href = './?study='+study.hash.slice(1)+'#movie-stage';
-    frame.dataset.format = study.dataset.format || 'landscape';
+    if (!sameFilm) updateDetail();
+    frame.style.setProperty('--film-aspect', study.dataset.printSize.replace(' × ', ' / '));
     file.href = url;
     file.textContent = isPrint ? 'Download print MP4' : 'Download source MP4';
     player.setAttribute('aria-label', title + (isPrint ? ' emoji print' : ' source video'));
@@ -129,6 +145,8 @@
   for (const button of controls.querySelectorAll('button')) {
     button.addEventListener('click', () => select(current, button.dataset.view));
   }
+  detail.addEventListener('toggle', updateDetail);
+  detail.hidden = false;
   window.addEventListener('hashchange', fromAddress);
   controls.hidden = false;
   fromAddress();

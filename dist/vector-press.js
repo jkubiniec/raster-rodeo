@@ -188,8 +188,8 @@
   }
 
   function analyze(input, population, seed = 0, options = {}) {
-    if (!Number.isInteger(population) || population < 1 || population > 15000) {
-      throw new RangeError('Choose between 1 and 15,000 printing positions.');
+    if (!Number.isInteger(population) || population < 1 || population > 25000) {
+      throw new RangeError('Choose between 1 and 25,000 printing positions.');
     }
     const field = inkField(input);
     const regions = place(field, population, randomGenerator(seed));

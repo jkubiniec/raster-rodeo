@@ -86,3 +86,14 @@ test('10,000 local agents jointly evaluate all 50,005,000 bids', () => {
   for (const family of result.owners) teamWins[family]++;
   assert.deepEqual(teamWins,result.summary.teamAgents);
 });
+
+test('25,000 bidders preserve outright wins, seeded ties, and runners-up', () => {
+  const match = PlateAuction.run(sites(9), 25000, 'density', config);
+  assert.equal(match.summary.bids, 224964);
+  // Reference bids from evaluating every active agent on all nine lots.
+  assert.deepEqual(match.moves.map(m => [m.agent, m.bid, m.runnerUp, m.runnerUpBid]), [
+    [16266,90,22353,90], [16094,100,5810,100], [21906,100,22182,100],
+    [3818,100,22838,100], [4568,95,18146,95], [4360,90,9189,90],
+    [12477,95,1095,94], [1194,99,3213,99], [894,95,8615,95]
+  ]);
+});

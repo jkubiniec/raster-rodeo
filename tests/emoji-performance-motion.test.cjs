@@ -97,3 +97,32 @@ test('an achromatic subject can illuminate a previously dark site and release it
   assert.equal(moving.updateGeometry(colored,out),false);
   assert.equal(moving.updateGeometry(colored,out),true);
 });
+
+test('minor exposure oscillations remain subdued while a lighting cue changes stamp size on its first frame',()=>{
+  const width=80,height=64,marks=[];
+  for(let y=3;y<height-3;y+=2.5)for(let x=3;x<width-3;x+=2.5){
+    marks.push({x,y,angle:0,index:3,size:2,scale:1});
+  }
+  function stage(light){
+    const rgba=new Uint8ClampedArray(4*width*height);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const texture=15*Math.sin(x/5)+9*Math.cos(y/4)+5*Math.cos((x+2*y)/3);
+      rgba.set([70+texture+light,135+texture+light,175+texture+light,255],4*(y*width+x));
+    }
+    return {width,height,rgba};
+  }
+  const tracker=PlateEmojiMotion.start(stage(0),marks),poses=tracker.initialGeometry();
+  const center=marks.map((p,i)=>({p,i})).filter(({p})=>p.x>13&&p.x<width-13&&p.y>10&&p.y<height-10);
+  function averageSize(light){
+    tracker.updateGeometry(stage(light),poses);
+    const visible=center.filter(({i})=>poses[4*i+2]>0);
+    assert.ok(visible.length>0);
+    return visible.reduce((sum,{p,i})=>sum+poses[4*i+2]/p.size,0)/visible.length;
+  }
+  const quiet=Array.from({length:12},(_,i)=>averageSize(i%2?-9:9));
+  const flicker=quiet.slice(1).reduce((sum,size,i)=>sum+Math.abs(size-quiet[i]),0)/(quiet.length-1);
+  assert.ok(flicker<.03,'mean diameter change '+flicker);
+  const bright=averageSize(88);
+  assert.ok(bright<quiet.at(-1)*.6);
+  assert.equal(averageSize(88),bright);
+});

@@ -276,3 +276,14 @@ test('agents keep a folding band covered as its elbows cross and separate', () =
     assert.ok(reached / foreground > .60, 'band coverage at step ' + step + ': ' + reached / foreground);
   }
 });
+
+test('film box filtering preserves generic RGB and transparency at full analysis width',()=>{
+  const width=768,height=12,rgba=new Uint8ClampedArray(width*height*4);
+  for(let k=0;k<rgba.length;k+=4){
+    const i=k/4;
+    rgba[k]=i*13;rgba[k+1]=i%207;rgba[k+2]=i%256;rgba[k+3]=i%17?255:83;
+  }
+  const fast=PlateEmojiFlow.prepare({width,height,rgba});
+  const generic=PlateEmojiFlow.prepare({width,height,rgba:[...rgba]});
+  assert.deepEqual(fast.levels.map(layer=>layer.rgb),generic.levels.map(layer=>layer.rgb));
+});

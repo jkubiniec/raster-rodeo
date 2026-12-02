@@ -200,10 +200,10 @@
     return {width, height, tones,rgba:data,...(preview ? {url:canvas.toDataURL('image/png')} : {})};
   }
   const imageStudies = {
-    color: ['Scarlet Macaws', 'assets/macaws-source.jpg'],
-    'great-wave': ['Under the Wave off Kanagawa', 'assets/great-wave-source.jpg'],
-    carina: ['Carina in Infrared', 'assets/carina-source.jpg'],
-    'phase-portrait': ['Phase Portrait', 'assets/phase-portrait-source.png']
+    color: ['Scarlet Macaws', 'assets/macaws-source.jpg', 10000, 270, '#ffffff'],
+    'great-wave': ['Under the Wave off Kanagawa', 'assets/great-wave-source.jpg', 10000, 225, '#ffffff'],
+    carina: ['Carina in Infrared', 'assets/carina-source.jpg', 10000, 265, '#000000'],
+    lava: ['Kīlauea Lava Fountain', 'assets/lava-source.jpg', 15000, 270, '#000000']
   };
   async function readImage(file,sample='color') {
     videoPress?.clear(); replayGif?.cancel();
@@ -873,7 +873,7 @@
       selectVideoFrame(video,name);
       startMatch(false,false,emojiDraft);
     },
-    async edition(signal, {motion='independent',format='svg'}={}) {
+    async edition(signal, {motion='independent',format='svg',dimensions}={}) {
       const config=settings(emojiDraft.slice());
       if (!config) throw new Error('Choose valid press settings before rendering a clip.');
       const inks=config.roster.map(team=>inkAssignments.get(inkKey(team)));
@@ -914,8 +914,8 @@
           else if (tracking && data.moves.length) firstMoves=data.moves;
           if (emoji && format!=='svg') {
             if (!film) {
-              const dimensions=PlateVideo.outputSize(format,input.width,input.height);
-              film=RodeoEmojiFilm.create({...dimensions,entries:config.printEntries,paper,
+              const size=dimensions || PlateVideo.outputSize(format,input.width,input.height);
+              film=RodeoEmojiFilm.create({...size,entries:config.printEntries,paper,
                 sourceWidth:input.width,sourceHeight:input.height,signal});
             }
             lastFilmFrame=await film.render(order || data.moves,glyphs || data.placements,geometry);
@@ -940,7 +940,18 @@
   PlateEmojiLibrary.browse(entries=>{ cancelExports(); emojiDraft=entries.slice(); renderChoices(); });
   document.body.dataset.pressMode=press;
   el('mark-scale').value=scales[press==='emoji'?'emoji':mode];
-  const movingStudy=new URLSearchParams(location.search).get('study');
+  const query=new URLSearchParams(location.search);
+  const movingStudy=query.get('study'), print=query.get('print');
+  if (!movingStudy && Object.hasOwn(imageStudies,print)) {
+    const [, , population, scale, paper]=imageStudies[print];
+    el('population').value=population;
+    scales.emoji=scale;
+    el('mark-scale').value=scale;
+    el('emoji-paper').value=paper;
+    document.body.style.setProperty('--emoji-paper',paper);
+  }
   renderChoices(); controls();
-  if (!movingStudy || !videoPress.loadSample(movingStudy)) readImage(null);
+  if (!movingStudy || !videoPress.loadSample(movingStudy)) {
+    readImage(null, Object.hasOwn(imageStudies,print) ? print : 'color');
+  }
 })();

@@ -52,12 +52,13 @@ test('import waits for a tap and the main sequence covers the entire video',asyn
   const preview=element('video-preview');
   Object.assign(preview,{duration:2,videoWidth:320,videoHeight:180,readyState:2,
     load(){queueMicrotask(()=>this.dispatchEvent(new Event('loadedmetadata')));}});
+  const sizing=[];
   const env=vm.createContext({document:{getElementById:element},URL,AbortController,setTimeout,clearTimeout,
-    RodeoVideoRate:{detect:async()=>24}});
+    RodeoMp4:{printDimensions:(...args)=>{sizing.push(args);return {width:1920,height:1080};}},RodeoVideoRate:{detect:async()=>24}});
   vm.runInContext(fs.readFileSync(require.resolve('../dist/video-print.js'),'utf8'),env);
-  let sourceFrames=0,editions=0;
+  let sourceFrames=0,editions=0,editionSize;
   const controller=env.PlateVideo.mount({prepareMovie(){},sourceFrame(){sourceFrames++;},
-    async edition(){editions++;throw Error('stop before encoding');}});
+    async edition(signal,{dimensions}){editions++;editionSize=dimensions;throw Error('stop before encoding');}});
   const sequence=element('sequence-video'), save=element('save-video-photo');
   assert.ok(sequence.disabled && save.disabled);
   await controller.load(new Blob(['sample'],{type:'video/mp4'}));
@@ -70,9 +71,12 @@ test('import waits for a tap and the main sequence covers the entire video',asyn
   element('video-time').value='1';
   element('video-duration').value='1';
   element('video-fps').value='2';
+  element('video-quality').value='fine';
   sequence.dispatchEvent(new Event('click'));
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(editions,1);
+  assert.deepEqual(sizing.at(-1),[320,180,'fine']);
+  assert.deepEqual({...editionSize},{width:1920,height:1080});
   assert.equal(element('video-progress').max,48);
   assert.equal(sequence.disabled,false);
   controller.clear();

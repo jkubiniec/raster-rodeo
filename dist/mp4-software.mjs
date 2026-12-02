@@ -14,7 +14,7 @@ export async function supported({width,height}) {
   if (typeof Worker==='undefined' || typeof WebAssembly==='undefined' || Math.max(width,height)>1920 || width*height>1920*1080) return false;
   try {await load();return true;} catch {return false;}
 }
-export async function create({width,height,fps,signal,frameCount}) {
+export async function create({width,height,fps,signal,frameCount,bitrate}) {
   const module=await load();signal?.throwIfAborted();
   const worker=new Worker(new URL('mp4-software-worker.js',import.meta.url));
   let file=movieFile(width,height,frameCount);
@@ -40,7 +40,7 @@ export async function create({width,height,fps,signal,frameCount}) {
   };
   worker.onerror=()=>stop(Error('The local software movie encoder stopped.'));
   signal?.addEventListener('abort',cancel,{once:true});
-  try {await message({module,width,height,fps});} catch(error) {stop(error);throw error;}
+  try {await message({module,width,height,fps,bitrate});} catch(error) {stop(error);throw error;}
 
   function readPixels(source) {
     const context=source.getContext?.('2d');

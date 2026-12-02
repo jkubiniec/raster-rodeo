@@ -7,6 +7,7 @@
   const patch=[];
   for (let y=-2;y<=2;y++) for (let x=-2;x<=2;x++) if ((x+y)%2===0) patch.push([x,y]);
 
+  const littleEndian=new Uint32Array(new Uint8Array([1,0,0,0]).buffer)[0]===1;
   function prepare({width,height,rgba}) {
     if (!Number.isInteger(width) || !Number.isInteger(height) || width<1 || height<1 || rgba?.length!==width*height*4) {
       throw Error('Motion matching requires a complete RGBA frame.');
@@ -16,9 +17,31 @@
     const rgb=new Uint8Array(w*h*3),sx=width/w,sy=height/h;
     let paper=0;
     const bx=Int32Array.from({length:w+1},(_,i)=>Math.round(i*sx));
+    // The standard 768-pixel film field reduces by three. Sum red and blue in
+    // separate 16-bit lanes, preserving the generic box filter's exact rounding.
+    const bytePixels=rgba instanceof Uint8Array || rgba instanceof Uint8ClampedArray;
+    const packed=littleEndian && width===3*w && height===3*h && bytePixels && rgba.byteOffset%4===0
+      ? new Uint32Array(rgba.buffer,rgba.byteOffset,width*height) : null;
     for (let y=0;y<h;y++) {
       const y0=Math.round(y*sy),y1=Math.round((y+1)*sy);
       for (let x=0;x<w;x++) {
+        if(packed){
+          let rb=0,green=0,opaque=-1;
+          for(let k=y0*width+3*x,end=k+3*width;k<end;k+=width){
+            const a=packed[k],b=packed[k+1],c=packed[k+2];
+            rb+=(a&0xff00ff)+(b&0xff00ff)+(c&0xff00ff);
+            green+=(a&0xff00)+(b&0xff00)+(c&0xff00);
+            opaque&=a&b&c;
+          }
+          if((opaque>>>24)===255){
+            const at=3*(y*w+x);
+            rgb[at]=255-Math.round((2295-(rb&65535))/9);
+            rgb[at+1]=255-Math.round((2295-(green>>>8))/9);
+            rgb[at+2]=255-Math.round((2295-(rb>>>16))/9);
+            if(Math.min(rgb[at],rgb[at+1],rgb[at+2])>247)paper++;
+            continue;
+          }
+        }
         let r=0,g=0,b=0;
         for (let j=y0;j<y1;j++) for (let i=j*width+bx[x];i<j*width+bx[x+1];i++) {
           const at=i*4,alpha=rgba[at+3];

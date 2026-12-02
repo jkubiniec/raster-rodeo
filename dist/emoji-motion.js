@@ -214,6 +214,8 @@
       return cut;
     }
     const count=placements.length;
+    const sparse=first.paper>.35 && count>=96;
+    const dense=first.paper<.30 && count>=512;
     function poseHistory() {
       return {x:new Float64Array(count),y:new Float64Array(count),angle:new Float64Array(count),
         logSize:new Float64Array(count),vx:new Float32Array(count),vy:new Float32Array(count),
@@ -223,9 +225,13 @@
     const initialTone=new Float32Array(count);
     for(let i=0;i<count;i++){
       const p=placements[i], pixel=sourcePixel(source,p.x,p.y);
-      old.x[i]=p.x;old.y[i]=p.y;initialTone[i]=Math.max(.015,pixel.tone);
+      old.x[i]=p.x;old.y[i]=p.y;
+      initialTone[i]=Math.max(.015,dense ? interpolatedTone(source.rgba,p.x,p.y) : pixel.tone);
       old.pigment[i]=(pixel.rgb[0]<<16)|(pixel.rgb[1]<<8)|pixel.rgb[2];
     }
+    // Filter the light sampled underneath an impression independently of its
+    // geometric scale. Optical zoom and rotation still arrive on the current frame.
+    const exposureGain=new Float32Array(dense ? count : 0).fill(1);
     const initialPigments=old.pigment.slice();
     const referencePigments=initialPigments.slice();
     const visibility=new Float32Array(count).fill(1);
@@ -321,7 +327,7 @@
     // Sparse subjects can fold and reveal ink faster than point trajectories
     // spread. Count the actual marks on each source cell, then let crowded
     // neighbors move toward nearby unclaimed ink of the same pigment.
-    const sparse=first.paper>.35 && count>=96;
+
     const occupancy=new Int32Array(sparse?first.weight.length:0);
     const demand=new Float32Array(occupancy.length);
     let densityFrame=0;
@@ -429,7 +435,21 @@
     // On continuous-tone footage, neighboring flow vectors can all point into
     // the same fold. Recheck the first-frame pigment and maintain the observed
     // density at the scale of a few stamps, including newly exposed surfaces.
-    const dense=!sparse && first.paper<.30 && count>=512;
+
+    // A video position is continuous, while decoded pixels are centered at
+    // half coordinates. Interpolate their ink to avoid popping at pixel edges.
+    function toneAtPixel(pixels,index) {
+      return (255-.2126*pixels[index]-.7152*pixels[index+1]-.0722*pixels[index+2])*pixels[index+3]/65025;
+    }
+    function interpolatedTone(pixels,x,y) {
+      x=clamp(x-.5,0,width-1);y=clamp(y-.5,0,height-1);
+      const col=Math.floor(x),row=Math.floor(y),fx=x-col,fy=y-row;
+      const left=4*(row*width+col);
+      const right=col+1<width ? left+4 : left, below=row+1<height ? 4*width : 0;
+      const top=toneAtPixel(pixels,left)*(1-fx)+toneAtPixel(pixels,right)*fx;
+      const bottom=toneAtPixel(pixels,left+below)*(1-fx)+toneAtPixel(pixels,right+below)*fx;
+      return top*(1-fy)+bottom*fy;
+    }
     const spacing=Math.max(3,Math.sqrt(width*height/count)*2.7);
     const tileCols=Math.ceil(width/spacing),tileRows=Math.ceil(height/spacing);
     const tileW=width/tileCols,tileH=height/tileRows;
@@ -517,6 +537,7 @@
     // Its first-frame sample stays a spatial reference while the same patch
     // is still present. A performer entering the patch releases the guide.
     const flatGuide=new Uint8Array(dense?count:0);
+    const guideSamples=new Int32Array(dense?count*5:0);
     const guideRadius=Math.max(2,Math.round(Math.max(width,height)/110));
     if(dense)for(let i=0;i<count;i++){
       const p=placements[i],color=initialPigments[i];
@@ -527,13 +548,16 @@
         contrast+=rgbDifference(color,source.rgba[k],source.rgba[k+1],source.rgba[k+2]);n++;
       }
       flatGuide[i]=contrast/Math.max(1,n)<18**2 ? 1:0;
+      if(flatGuide[i])for(let k=0;k<5;k++){
+        const u=k===0?-guideRadius:k===1?guideRadius:0,v=k===2?-guideRadius:k===3?guideRadius:0;
+        guideSamples[5*i+k]=pixelAt(p.x+u,p.y+v);
+      }
     }
     function guideMatches(i,pixels){
-      const p=placements[i],color=referencePigments[i];
+      const color=referencePigments[i];
       let err=0,n=0;
-      for(let k=0;k<5;k++){
-        const u=k===0?-guideRadius:k===1?guideRadius:0,v=k===2?-guideRadius:k===3?guideRadius:0;
-        const j=pixelAt(p.x+u,p.y+v);
+      for(let k=5*i;k<5*i+5;k++){
+        const j=guideSamples[k];
         if(j<0)continue;
         err+=rgbDifference(color,pixels[j],pixels[j+1],pixels[j+2]);n++;
       }
@@ -614,7 +638,7 @@
       // On an actual loop closure we know every stamp's location directly.
       // Restoring that measured keyframe avoids accumulated integration drift.
       if(returnedHome(pixels)){
-        visibility.fill(1);transferCell.fill(-1);referencePigments.set(initialPigments);
+        visibility.fill(1);exposureGain.fill(1);transferCell.fill(-1);referencePigments.set(initialPigments);
         for(let i=0;i<count;i++){
           const base=placements[i],slot=4*i;
           old.x[i]=base.x;old.y[i]=base.y;old.angle[i]=old.logSize[i]=old.vx[i]=old.vy[i]=old.missing[i]=0;
@@ -713,9 +737,10 @@
           }
         }
         if(denseFrame && flatGuide[i] && !cut && transferCell[i]<0){
-          const dx=base.x-priorX,dy=base.y-priorY,dist=Math.hypot(dx,dy);
-          if(dist<tileW*2 && guideMatches(i,pixels)){
-            const blend=Math.min(.42,Math.max(1,tileW*.32)/Math.max(1,dist));
+          const dx=base.x-priorX,dy=base.y-priorY,distance2=dx*dx+dy*dy;
+          if(distance2<4*tileW*tileW && guideMatches(i,pixels)){
+            const limit=Math.max(1,tileW*.32);
+            const blend=distance2<=(limit/.42)**2 ? .42 : limit/Math.hypot(dx,dy);
             x=priorX+dx*blend;y=priorY+dy*blend;
             ink=pixelAt(x,y);logSize*=.91;heading*=.95;
           }
@@ -767,8 +792,20 @@
         if(next.missing[i])continue;
         const slot=4*i,base=placements[i],x=next.x[i],y=next.y[i],logSize=next.logSize[i],heading=next.angle[i];
         const ink=pixelAt(x,y),r=pixels[ink],g=pixels[ink+1],b=pixels[ink+2];
-        const tone=(255-.2126*r-.7152*g-.0722*b)*pixels[ink+3]/65025;
-        const gain=clamp(Math.exp(logSize)*Math.sqrt(tone/initialTone[i]),.25,3.5);
+        const tone=dense ? interpolatedTone(pixels,x,y) : toneAtPixel(pixels,ink);
+        let exposure=Math.sqrt(tone/initialTone[i]);
+        if(dense) {
+          const prior=exposureGain[i];
+          if(!cut && !old.missing[i] && visibility[i]>=1) {
+            // Small exposure oscillations at an edge are common with compression
+            // and grain. Follow a sustained light change, accelerating on a step.
+            const delta=exposure-prior;
+            const change=Math.abs(delta)/Math.max(.2,prior);
+            exposure=prior+delta*(.35+.65*Math.min(1,change/.45));
+          }
+          exposureGain[i]=exposure;
+        }
+        const gain=clamp(Math.exp(logSize)*exposure,.25,3.5);
         const angle=base.angle+heading*180/Math.PI,clearance=2*Math.min(x,width-x,y,height-y);
         let size=base.size*gain*visibility[i];
         if(size*Math.SQRT2>clearance) {

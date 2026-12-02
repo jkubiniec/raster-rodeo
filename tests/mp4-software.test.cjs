@@ -12,7 +12,7 @@ test('bundled software encoder makes real AVC key/delta samples for even cropped
   const self={postMessage:data=>{result=structuredClone(data);}};
   vm.runInNewContext(fs.readFileSync(path.join(dist,'mp4-software-worker.js'),'utf8'),{self,WebAssembly});
   const width=114,height=82;
-  await self.onmessage({data:{module,width,height,fps:8}});
+  await self.onmessage({data:{module,width,height,fps:8,bitrate:1800000}});
   assert.equal(result.ready,true);
   const rgba=new Uint8Array(width*height*4);
   const samples=[];
