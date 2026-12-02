@@ -26,12 +26,24 @@ These replays follow the original auction order. Each holds on the finished prin
 
 **3,000 agents · three vector teams · 170% scale.** Swallows, oak leaves and hares redraw a side view of Kubiniec’s *Undulant* relief. Each team prints in a single ink. Screen blending between the team layers makes their intersections brighter.
 
+### Ribbon current in motion
+
+A 15-second color ribbon folds and crosses itself. A thousand agents carry their emoji through the moving bands. The example was printed at 8 fps with seed 17. [Open the moving study](https://jkubiniec.github.io/raster-rodeo/?study=ribbon-current) · [Watch the MP4 print](https://jkubiniec.github.io/raster-rodeo/assets/ribbon-current-print.mp4)
+
 ## Make a print or a clip
 
 1. Open the studio and choose *Folded spectrum*, *Undulant* or an image from your device. Set the number of agents and a seed.
 2. In **Emoji raster**, run the full catalog for automatic color matching. To give each team a specific mark, use **Pick emoji teams**, select two or more, then **Run team match**. One pick makes a solo proof. **Vector screens** lets you use Dot, Hatch, Stair, the built-in shapes or your own SVG mark.
 3. Run the match and scrub through its turns. In **Inspect print**, select a mark to see which agent won. For emoji, the inspector also shows the source color, rotation and scale. Choose **Export PNG** for a finished image, **Export SVG** to edit the placements, or **Save replay GIF** to watch the sheet fill up from the first turn. All three include the whole match even if replay is paused.
-4. For a moving print, choose **Import video**, set the playhead to your starting frame and choose a **1–3 second** clip at **2 or 4 frames per second**. Choose **Export video GIF** for a looping GIF or **Export animated SVG** for a standalone SVG animation. Both formats are silent.
+4. On an iPhone, **Export PNG** opens **Save to Photos**. Tap **Share PNG**, then **Save Image** in the iOS share sheet. If file sharing is unavailable, touch and hold the full-resolution preview and choose **Save to Photos** or **Save Image**. **Save to Files** is also available.
+
+### Print a moving image
+
+Choose *Ribbon current · 15 s video* in **Choose source**, or use **Import video** for a clip from your device. Set the starting playhead and a segment length, or choose **To end of video**. The frame-rate control ranges from 2 to 24 fps.
+
+In **Emoji raster**, **Follow moving colors** gives each agent its emoji at the first printable frame. The agent follows a nearby patch of similar color as it moves, turns or changes size. Marks can disappear behind other colors and reappear with the same owner. Similar-looking regions can trade places when they cross. **Redraw each frame** runs a separate auction on each frame. Vector screens use a separate auction on each frame as well.
+
+**Export MP4** saves a silent H.264 movie, 960 pixels on its long edge. You can watch it in the studio or save it again after the render. The control checks whether your browser can encode H.264. **Export video GIF** and **Export animated SVG** are also available. More frames and agents take longer to render. You can cancel a render without changing the still print.
 
 Still PNGs are 2,048 pixels on the long edge. GIFs are 600 pixels on the long edge and retain the source aspect ratio.
 
@@ -43,7 +55,7 @@ Object Raster takes its cue from Jürg Lehni’s 2006 Scriptographer tool for Ad
 
 The catalog covers all 3,972 Unicode Emoji 18.0 entries. On devices with Apple Color Emoji, the press prints the glyphs supported by the installed font and labels other entries as reference previews. Other devices use bundled Twemoji and Noto Emoji vector art. Twemoji artwork is licensed under CC BY 4.0 and Noto Emoji artwork under Apache 2.0. [Artwork credits and licenses](dist/assets/emoji/NOTICE.txt) · [Unicode Emoji 18.0 data](https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt)
 
-GIF encoding runs in a local worker using Matt DesLauriers’s gifenc. [Encoder sources and licenses](dist/vendor/gifenc/ORIGIN.txt)
+GIF encoding runs in a local worker using Matt DesLauriers’s gifenc. MP4 export uses the browser’s WebCodecs H.264 encoder and Vanilagy’s mp4-muxer. [GIF encoder sources](dist/vendor/gifenc/ORIGIN.txt) · [MP4 muxer source and license](dist/vendor/mp4-muxer/ORIGIN.txt)
 
 ## Run locally
 

@@ -9,7 +9,12 @@ test('clip sampling keeps source time, the end boundary and the declared frame r
   assert.equal(end.duration,1.25);
   assert.deepEqual(end.times,[1.75,2.25,2.75]);
   assert.equal(timeline(0,3,4,3).times.length,12);
-  for (const args of [[0,1,2,.3],[3,1,2,3],[0,4,4,5],[0,1,48,5],[NaN,2,4,5]]) {
+  const full=timeline(1.5,'rest',12,14.55);
+  assert.equal(full.times.length,157);
+  assert.equal(full.times[0],1.5);
+  assert(full.times.at(-1)<14.55);
+  assert.equal(timeline(0,60,24,120).times.length,1440);
+  for (const args of [[0,1,2,.3],[3,1,2,3],[0,0,4,5],[0,1,48,5],[NaN,2,4,5]]) {
     assert.throws(()=>timeline(...args));
   }
 });

@@ -1,0 +1,9 @@
+mp4-muxer 5.2.2 by Vanilagy, distributed under the MIT license in LICENSE.
+https://github.com/Vanilagy/mp4-muxer/tree/48cfeb866cae3e0e17d8feb569a4deadb3f0c9d1
+Source artifact: https://registry.npmjs.org/mp4-muxer/-/mp4-muxer-5.2.2.tgz
+npm integrity: sha512-dhozjTywI0h2qFzeShagt8YYw811fh1XlwiDCE2f6Aeqf6xG2CyuShoSa5E0AZDO8pPF0JOZ3wOmWBNWIGdSpQ==
+
+mp4-muxer.mjs is the package's readable ES module build. Raster Rodeo patched
+the unfragmented time-to-sample table in addSampleToTrack. The original reused
+the preceding interval as the final sample's duration. The patch records the
+last sample's own declared duration and preserves the preceding timestamp delta.

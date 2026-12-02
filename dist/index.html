@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111022">
-  <meta name="description" content="Run a print match with up to 10,000 agents. Turn a photo or a short video into an emoji mosaic or a layered vector print.">
+  <meta name="description" content="Run a print match with up to 10,000 agents. Turn a photo or a video into an emoji mosaic or a layered vector print.">
   <title>Raster Rodeo · Agent print studio</title>
   <link rel="icon" type="image/png" sizes="64x64" href="assets/rodeo-favicon.png">
   <link rel="stylesheet" href="studio.css">
@@ -14,6 +14,9 @@
   <script src="apple-emoji.js" defer></script>
   <script src="emoji-library.js" defer></script>
   <script src="gif-encode.js" defer></script>
+  <script src="emoji-film-canvas.js" defer></script>
+  <script src="mp4-print.js" defer></script>
+  <script src="photo-save.js" defer></script>
   <script src="video-print.js" defer></script>
   <script src="replay-gif.js" defer></script>
   <script src="studio.js" defer></script>
@@ -126,6 +129,7 @@
             <select id="sample-source">
               <option value="color" selected>Folded spectrum</option>
               <option value="undulant">Undulant · relief study</option>
+              <option value="motion">Ribbon current · 15 s video</option>
               <option value="video" hidden disabled>Video frame</option>
               <option value="imported" hidden disabled>Imported image</option>
             </select>
@@ -138,17 +142,23 @@
           <input type="range" id="video-time" min="0" max="0" value="0" step="0.01">
           <button id="print-video-frame" class="inspect-action" type="button" disabled>Print this frame</button>
           <div class="setting-inputs video-settings">
-            <label for="video-duration">Segment length<select id="video-duration"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label>
-            <label for="video-fps">Frame rate<select id="video-fps"><option value="2">2 fps</option><option value="4" selected>4 fps</option></select></label>
+            <label for="video-duration">Segment length<select id="video-duration"><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="rest">To end of video</option></select></label>
+            <label for="video-fps">Frame rate<select id="video-fps"><option value="2">2 fps</option><option value="4">4 fps</option><option value="8" selected>8 fps</option><option value="12">12 fps</option><option value="24">24 fps</option></select></label>
           </div>
-          <p class="video-help">The animation starts at the playhead and uses the current press settings.</p>
+          <div class="setting-inputs video-motion emoji-only">
+            <label for="video-motion">Emoji motion<select id="video-motion" aria-describedby="video-motion-help"><option value="track" selected>Follow moving colors</option><option value="independent">Redraw each frame</option></select></label>
+            <p id="video-motion-help" class="video-help">Each agent keeps its emoji and follows its patch of color.</p>
+          </div>
+          <p class="video-help" id="video-range">The animation starts at the playhead.</p>
           <div class="video-buttons">
+            <button type="button" class="inspect-action" id="export-video-mp4" aria-describedby="video-mp4-help" disabled>Export MP4</button>
             <button type="button" class="inspect-action" id="export-video-print" disabled>Export animated SVG</button>
             <button type="button" class="inspect-action" id="export-video-gif" disabled>Export video GIF</button>
             <button type="button" class="inspect-action" id="cancel-video-print" hidden>Cancel render</button>
           </div>
+          <p id="video-mp4-help" class="video-help" hidden></p>
           <p id="video-status" role="status"></p>
-          <div id="video-result" hidden><a id="video-animation-preview" target="_blank" rel="noopener">Preview animated print</a> · <a id="download-video-print" download>Save SVG</a></div>
+          <div id="video-result" hidden><video id="video-printed-preview" controls playsinline loop hidden aria-label="Finished MP4 print"></video><a id="video-animation-preview" target="_blank" rel="noopener">Preview animated print</a> · <a id="download-video-print" download>Save SVG</a></div>
         </section>
         <div class="desk-marks"><span class="field-label">Artwork</span><a class="proof-watch emoji-only" href="#emoji-heading">Pick emoji teams</a><a class="proof-watch vector-only" href="#mark-heading">Choose shapes</a></div>
         <div class="settings">
@@ -268,6 +278,15 @@
     <p>Apple emoji use the device’s installed Apple Color Emoji font. Bundled illustrations by <a href="https://github.com/jdecked/twemoji/releases/tag/v17.0.3">Twemoji</a> (CC BY 4.0) and <a href="https://github.com/googlefonts/noto-emoji/releases/tag/v2026-09-24-unicode18_0">Noto Emoji</a> (Apache 2.0). Names and sequences from <a href="https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt">Unicode Emoji 18.0</a>.</p>
     <a href="assets/emoji/NOTICE.txt">Licenses and credits</a>
   </footer>
+  <dialog id="png-photos" aria-labelledby="png-photo-title" aria-describedby="png-photo-hint">
+    <div class="dialog-header"><h2 id="png-photo-title">Save to Photos</h2><button type="button" class="inspect-action" id="close-png-photos">Close</button></div>
+    <img id="png-photo-image" alt="Full-resolution PNG of your finished print">
+    <p id="png-photo-hint"></p>
+    <div class="photo-actions">
+      <button id="share-png-photo" class="action export-action" type="button">Share PNG</button>
+      <a id="download-png-photo" class="proof-watch" download>Save to Files</a>
+    </div>
+  </dialog>
   <dialog id="proof-dialog" aria-labelledby="detail-title">
     <div class="dialog-header">
       <h2 id="detail-title">Solo proof</h2>

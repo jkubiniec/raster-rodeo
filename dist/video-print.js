@@ -1,4 +1,4 @@
-// Decode local media and assemble independently printed frames into one SVG.
+// Decode a selected clip and send each printed frame to its output writer.
 (() => {
   'use strict';
   const ns = 'http://www.w3.org/2000/svg';
@@ -6,9 +6,10 @@
   const fixed = number => Number(number.toFixed(6));
   const seconds = t => t.toFixed(2) + ' s';
   function timeline(start, length, fps, limit) {
-    if (![start,length,fps,limit].every(Number.isFinite) || start < 0 || start >= limit ||
-        length <= 0 || length > 3 || ![2,4].includes(fps)) throw Error('Choose a valid source time and segment.');
-    const duration = Math.min(length,limit-start);
+    const requested = length === 'rest' ? limit-start : length;
+    if (![start,requested,fps,limit].every(Number.isFinite) || start < 0 || start >= limit ||
+        requested <= 0 || ![2,4,8,12,24].includes(fps)) throw Error('Choose a valid source time and segment.');
+    const duration = Math.min(requested,limit-start);
     const times = Array.from({length:Math.ceil(duration*fps-1e-7)}, (_,i)=>start+i/fps);
     if (times.length < 2) throw Error('Move the playhead earlier or raise the frame rate to print at least two frames.');
     return {start,duration,fps,times};
@@ -73,7 +74,7 @@
   function animation(plan,name,settings) {
     const root=svg('svg'), defs=svg('defs'), ids=new Set(), parts=[];
     const title=svg('title'), metadata=svg('metadata'), serialize=new XMLSerializer();
-    const counts=[], timing=plan.times.map(t=>fixed((t-plan.start)/plan.duration)).concat(1);
+    const counts=[];
     title.textContent=name+' · animated print';
     root.setAttribute('role','img');
     root.append(title,metadata,defs);
@@ -92,13 +93,18 @@
       group.setAttribute('display',i===0?'inline':'none');
       step.setAttribute('attributeName','display');
       step.setAttribute('calcMode','discrete');
-      step.setAttribute('keyTimes',timing.join(';'));
-      step.setAttribute('values',timing.map((_,j)=>j%plan.times.length===i?'inline':'none').join(';'));
+      // Each frame has only two transitions, regardless of the total clip length.
+      const times=[0], values=[i===0?'inline':'none'];
+      if (i) { times.push((plan.times[i]-plan.start)/plan.duration); values.push('inline'); }
+      if (i+1<plan.times.length) { times.push((plan.times[i+1]-plan.start)/plan.duration); values.push('none'); }
+      times.push(1); values.push(i===0?'inline':'none');
+      step.setAttribute('keyTimes',times.join(';'));
+      step.setAttribute('values',values.join(';'));
       step.setAttribute('dur',fixed(plan.duration)+'s');
       step.setAttribute('repeatCount','indefinite');
       group.append(step,frame);
       // Serialize each completed frame immediately to bound live DOM memory.
-      parts.push(serialize.serializeToString(group));
+      parts.push(new Blob([serialize.serializeToString(group)]));
     }
     function blob() {
       metadata.textContent=JSON.stringify({studio:'Raster Rodeo',type:'animated-print',source:name,
@@ -111,18 +117,27 @@
     return {add,blob};
   }
 
-  function gifAnimation(plan,paper,signal) {
+  function outputSize(format,sourceWidth,sourceHeight) {
+    if (format==='mp4') return RodeoMp4.dimensions(sourceWidth,sourceHeight);
+    const scale=600/Math.max(sourceWidth,sourceHeight);
+    return {width:Math.max(1,Math.round(sourceWidth*scale)),height:Math.max(1,Math.round(sourceHeight*scale))};
+  }
+
+  function rasterAnimation(format,plan,paper,signal) {
     let encoder,width,height;
     async function add(sheet,i) {
+      const direct=sheet instanceof HTMLCanvasElement;
       if (!encoder) {
-        const box=sheet.viewBox.baseVal, scale=600/Math.max(box.width,box.height);
-        width=Math.max(1,Math.round(box.width*scale));
-        height=Math.max(1,Math.round(box.height*scale));
-        encoder=RodeoGif.create({width,height,signal});
+        if (direct) { width=sheet.width; height=sheet.height; }
+        else { const box=sheet.viewBox.baseVal; ({width,height}=outputSize(format,box.width,box.height)); }
+        const options={width,height,fps:plan.fps,signal};
+        encoder=format==='mp4' ? await RodeoMp4.create(options) : RodeoGif.create(options);
       }
-      const frame=await RodeoGif.rasterize(sheet,width,height,paper,signal);
-      const next=plan.times[i+1] ?? plan.start+plan.duration;
-      await encoder.addFrame(frame,(next-plan.times[i])*1000);
+      const frame=direct ? sheet : await RodeoGif.rasterize(sheet,width,height,paper,signal);
+      try {
+        const next=plan.times[i+1] ?? plan.start+plan.duration;
+        await encoder.addFrame(frame,(next-plan.times[i])*1000);
+      } finally { if (!direct) frame.width=frame.height=0; }
     }
     return {add,blob:()=>encoder.finish(),close:()=>encoder?.cancel()};
   }
@@ -131,10 +146,44 @@
     const el=id=>document.getElementById(id), panel=el('video-tools'), preview=el('video-preview');
     const slider=el('video-time'), frameButton=el('print-video-frame'), exportButton=el('export-video-print');
     const gifButton=el('export-video-gif'), stopButton=el('cancel-video-print'), result=el('video-result'), save=el('download-video-print');
+    const movieButton=el('export-video-mp4'), player=el('video-printed-preview');
+    const movieHelp=el('video-mp4-help'), rangeHint=el('video-range');
     const status=text=>{el('video-status').textContent=text;};
-    let file=null, sourceURL='', lastURL='', loading=null, scrubbing=null, job=null;
+    let file=null, sourceURL='', ownsSourceURL=false, lastURL='', loading=null, scrubbing=null, job=null;
+    let canMakeMovie=false, capabilityCheck=0;
+    function segmentLength() {
+      const value=el('video-duration').value;
+      return value==='rest' ? value : Number(value);
+    }
+    function planFromControls() {
+      return timeline(Number(slider.value),segmentLength(),Number(el('video-fps').value),preview.duration);
+    }
+    function updateRange() {
+      if (!file) { rangeHint.textContent='The animation starts at the playhead.'; return; }
+      try {
+        const plan=planFromControls();
+        rangeHint.textContent=seconds(plan.start)+' – '+seconds(plan.start+plan.duration)+' · '+plan.times.length+' frames';
+      } catch (error) { rangeHint.textContent=error.message; }
+    }
+    async function checkMovie() {
+      const check=++capabilityCheck;
+      canMakeMovie=false; movieHelp.hidden=true; controls();
+      if (!file) return;
+      try {
+        const dims=RodeoMp4.dimensions(preview.videoWidth,preview.videoHeight);
+        const supported=await RodeoMp4.supported({...dims,fps:Number(el('video-fps').value)});
+        if (check!==capabilityCheck) return;
+        canMakeMovie=supported;
+      } catch { if (check!==capabilityCheck) return; }
+      if (!canMakeMovie) {
+        movieHelp.textContent='This browser has no H.264 MP4 encoder. You can export a GIF or animated SVG here.';
+        movieHelp.hidden=false;
+      }
+      controls();
+    }
     function controls() {
       frameButton.disabled=exportButton.disabled=gifButton.disabled=!file || Boolean(loading) || Boolean(job);
+      movieButton.disabled=exportButton.disabled || !canMakeMovie;
       slider.disabled=!file || Boolean(loading);
       stopButton.hidden=!job;
     }
@@ -143,30 +192,35 @@
       job.abort(); job=null; controls(); status('Animation canceled.');
     }
     function resetResult() {
-      if(lastURL) URL.revokeObjectURL(lastURL);
+      player.pause(); player.removeAttribute('src'); player.hidden=true;
+      if (lastURL) { player.load(); URL.revokeObjectURL(lastURL); }
       lastURL=''; result.hidden=true;
       save.removeAttribute('href'); el('video-animation-preview').removeAttribute('href');
     }
     function clear() {
       cancel(); loading?.abort(); loading=null; scrubbing?.abort(); scrubbing=null;
-      if (sourceURL) { release(preview); URL.revokeObjectURL(sourceURL); }
-      sourceURL=''; file=null; resetResult(); panel.hidden=true; controls();
+      if (sourceURL) { release(preview); if (ownsSourceURL) URL.revokeObjectURL(sourceURL); }
+      ++capabilityCheck; canMakeMovie=false; movieHelp.hidden=true; ownsSourceURL=false;
+      sourceURL=''; file=null; resetResult(); panel.hidden=true; updateRange(); controls();
     }
-    async function load(next) {
+    async function load(next,sampleURL) {
       if(!next) return;
       clear(); panel.hidden=false;
       const current=new AbortController();
       loading=current; controls(); status('Reading local video…');
-      sourceURL=URL.createObjectURL(next);
+      ownsSourceURL=!sampleURL;
+      sourceURL=sampleURL || URL.createObjectURL(next);
       try {
         await openVideo(preview,sourceURL,current.signal);
         current.signal.throwIfAborted();
         file=next; slider.max=String(Math.max(0,Math.ceil(preview.duration*100)/100-.01)); slider.value='0';
         el('video-time-value').textContent=seconds(0);
         status(file.name+' · '+seconds(preview.duration));
+        updateRange(); checkMovie();
+        if (sampleURL) { printFrame(preview,next.name); el('sample-source').value='motion'; }
       } catch(error) {
         if (!current.signal.aborted) {
-          release(preview); URL.revokeObjectURL(sourceURL); sourceURL='';
+          release(preview); if (ownsSourceURL) URL.revokeObjectURL(sourceURL); sourceURL=''; ownsSourceURL=false;
           status(error.message);
         }
       } finally { if(loading===current) { loading=null; controls(); } }
@@ -176,7 +230,7 @@
       if (!file) return;
       const current=new AbortController(); scrubbing=current;
       const time=Number(slider.value);
-      el('video-time-value').textContent=seconds(time);
+      el('video-time-value').textContent=seconds(time); updateRange();
       try {
         await seek(preview,time,current.signal);
         current.signal.throwIfAborted();
@@ -195,12 +249,12 @@
       decoder.preload='auto'; decoder.muted=true; decoder.playsInline=true;
       job=current; controls();
       try {
-        const plan=timeline(Number(slider.value),Number(el('video-duration').value),Number(el('video-fps').value),preview.duration);
+        const plan=planFromControls();
         status('Preparing '+plan.times.length+' printed frames…');
         await openVideo(decoder,url,signal);
-        press=await edition(signal);
+        press=await edition(signal,{motion:el('video-motion').value,format});
         signal.throwIfAborted();
-        writer=format==='gif' ? gifAnimation(plan,press.metadata.paper,signal) : animation(plan,clip.name,press.metadata);
+        writer=format==='svg' ? animation(plan,clip.name,press.metadata) : rasterAnimation(format,plan,press.metadata.paper,signal);
         for (const [i,time] of plan.times.entries()) {
           status('Printing frame '+(i+1)+' of '+plan.times.length+' · '+seconds(time));
           await seek(decoder,time,signal);
@@ -218,6 +272,7 @@
         save.href=lastURL; save.download=stem+'-raster-rodeo-'+fixed(plan.start)+'s.'+format;
         save.textContent='Save '+format.toUpperCase();
         el('video-animation-preview').href=lastURL; result.hidden=false;
+        if (format==='mp4') { player.src=lastURL; player.hidden=false; }
         status(plan.times.length+' printed frames · '+seconds(plan.duration)+' · '+plan.fps+' fps.');
         save.click();
       } catch(error) { if(!signal.aborted) status(error.message||'The clip could not be printed.'); }
@@ -227,10 +282,17 @@
     slider.addEventListener('input',()=>position(false));
     frameButton.addEventListener('click',()=>position(true));
     exportButton.addEventListener('click',()=>render('svg')); gifButton.addEventListener('click',()=>render('gif'));
+    movieButton.addEventListener('click',()=>render('mp4'));
     stopButton.addEventListener('click',cancel);
-    for (const id of ['video-duration','video-fps']) el(id).addEventListener('change',cancel);
+    for (const id of ['video-duration','video-fps','video-motion']) el(id).addEventListener('change',()=>{
+      cancel(); updateRange();
+      if (id==='video-fps') checkMovie();
+      if (id==='video-motion') el('video-motion-help').textContent=el(id).value==='track'
+        ? 'Each agent keeps its emoji and follows its patch of color.'
+        : 'Run a fresh auction and choose emoji again for each frame.';
+    });
     controls();
-    return {clear,load,cancel};
+    return {clear,load,cancel,loadSample:()=>load({name:'Ribbon current'},'assets/ribbon-current.mp4')};
   }
-  globalThis.PlateVideo=Object.freeze({mount,timeline,workerFrame});
+  globalThis.PlateVideo=Object.freeze({mount,timeline,workerFrame,outputSize});
 })();

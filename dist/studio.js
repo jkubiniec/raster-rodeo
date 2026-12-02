@@ -177,7 +177,7 @@
     worker = null;
     stop();
   }
-  function toInk(image, preview = false) {
+  function toInk(image, preview = false, needTones = true) {
     // A little white paper on a very thin image keeps its original proportions intact.
     const sw = image.videoWidth || image.naturalWidth, sh = image.videoHeight || image.naturalHeight;
     const scale = 768 / Math.max(sw, sh);
@@ -190,8 +190,8 @@
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, Math.floor((width-w)/2), Math.floor((height-h)/2), w, h);
     const {data} = context.getImageData(0, 0, width, height);
-    const tones = new Uint8Array(width * height);
-    for (let i=0; i<tones.length; i++) {
+    const tones = needTones ? new Uint8Array(width * height) : null;
+    if (tones) for (let i=0; i<tones.length; i++) {
       const p = i*4;
       tones[i] = Math.round((255 - (0.2126*data[p] + 0.7152*data[p+1] + 0.0722*data[p+2]))*data[p+3]/255);
     }
@@ -366,7 +366,7 @@
     swatch.append(input,chip);
     return swatch;
   }
-  async function sharedPlate(data, input, config, paper) {
+  async function sharedPlate(data, input, config, paper, artCache) {
     const {moves, proof} = data;
     const {roster} = config;
     const emoji=config.press==='emoji';
@@ -375,16 +375,22 @@
     if (emoji) {
       shared.setAttribute('fill','#000000');
       shared.setAttribute('color','#000000');
-      const used=Array.from(new Set(data.placements.map(p=>p.index))).sort((a,b)=>a-b)
+      const used=Array.from(new Set(moves.map(m=>data.placements[m.region].index))).sort((a,b)=>a-b)
         .map(i=>config.printEntries[i]);
-      drawings=await PlateEmojiLibrary.artwork(config.emojiTeams ? config.teamEntries : used);
+      const needed=artCache ? used.filter(entry=>!artCache.has(entry.id)) : config.emojiTeams ? config.teamEntries : used;
+      if (!artCache || needed.length) drawings=await PlateEmojiLibrary.artwork(needed);
       const defs=svgNode('defs');
       for (const entry of used) {
-        const shape=svgNode('g',{id:'pr-emoji-'+entry.id,'data-emoji-name':entry.name,
-          'data-art-source':entry.apple?'apple':'bundled'});
-        const centered=svgNode('g',{transform:'translate(-18 -18)'});
-        centered.innerHTML=drawings.get(entry.id);
-        shape.append(centered); defs.append(shape);
+        let shape=artCache?.get(entry.id);
+        if (!shape) {
+          shape=svgNode('g',{id:'pr-emoji-'+entry.id,'data-emoji-name':entry.name,
+            'data-art-source':entry.apple?'apple':'bundled'});
+          const centered=svgNode('g',{transform:'translate(-18 -18)'});
+          centered.innerHTML=drawings.get(entry.id);
+          shape.append(centered);
+          artCache?.set(entry.id,shape);
+        }
+        defs.append(artCache ? shape.cloneNode(true) : shape);
       }
       shared.querySelector('[data-paper]').setAttribute('fill',paper);
       emojiLayer=svgNode('g',{'data-emoji-print':''});
@@ -670,8 +676,9 @@
       ctx.drawImage(image,0,0,width,height);
       const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
       if (!png) throw Error('PNG encoding failed');
-      saveBlob(png,basename+'.png');
-      status.textContent='Exported a '+width+' by '+height+' pixel PNG.';
+      const name=basename+'.png';
+      if (!RodeoPhotos.present(png,name)) saveBlob(png,name);
+      status.textContent='Prepared a '+width+' by '+height+' pixel PNG.';
     } catch {
       const message='The PNG could not be exported. Try the PNG again or save the SVG.';
       status.textContent=message; say(message);
@@ -681,7 +688,12 @@
       savePng.textContent='Export PNG'; savePng.removeAttribute('aria-busy'); controls();
     }
   }
-  el('sample-source').addEventListener('change',e=>readImage(null,e.target.value));
+  el('sample-source').addEventListener('change',e=>{
+    if (e.target.value==='motion') {
+      ++sourceGeneration; decoding=false; cancelExports(); controls();
+      videoPress.loadSample();
+    } else readImage(null,e.target.value);
+  });
   el('emoji-paper').addEventListener('change',event=>{
     cancelExports();
     const paper=event.target.value;
@@ -818,7 +830,7 @@
       el('sample-source').value='video';
       startMatch(false,false,emojiDraft);
     },
-    async edition(signal) {
+    async edition(signal, {motion='independent',format='svg'}={}) {
       const config=settings(emojiDraft.slice());
       if (!config) throw new Error('Choose valid press settings before rendering a clip.');
       const inks=config.roster.map(team=>inkAssignments.get(inkKey(team)));
@@ -827,16 +839,33 @@
       const request=await preparePress(config);
       signal.throwIfAborted();
       const pressWorker=new Worker('press-worker.js');
+      const tracking=emoji && motion==='track';
+      const artCache=emoji ? new Map() : undefined;
+      let firstMoves=null, film=null;
+      if (tracking) request.motion='track';
       return {
-        metadata:{press:config.press,mode:config.emojiTeams?'selected-teams':config.mode,seed:config.seed,
+        metadata:{press:config.press,mode:config.emojiTeams?'selected-teams':config.mode,motion:tracking?'track':'independent',seed:config.seed,
           agents:config.population,scale:config.markScale,shapeOverlap:config.tileOverlap,includeScreens:config.includeScreens,
           paper,proof:emoji?'emoji':proof.proof,teams:config.roster.map((t,i)=>({name:t.name,emoji:t.emojiId,ink:inks[i]})),
           marks:config.marks.map(m=>m.name),attribution:config.catalog?.attribution,licenses:config.notices},
         async render(video,name) {
-          const input=toInk(video);
+          const input=toInk(video,false,!firstMoves);
           input.name=name;
-          const data=await PlateVideo.workerFrame(pressWorker,()=>sendFrame(pressWorker,request,input),signal);
-          const {shared,layers}=await sharedPlate(data,input,config,paper);
+          const data=await PlateVideo.workerFrame(pressWorker,()=>{
+            if (!firstMoves) sendFrame(pressWorker,request,input);
+            else pressWorker.postMessage({motion:'track',width:input.width,height:input.height,rgba:input.rgba},[input.rgba.buffer]);
+          },signal);
+          if (data.tracked) data.moves=firstMoves.filter(move=>data.placements[move.region]);
+          else if (tracking && data.moves.length) firstMoves=data.moves;
+          if (emoji && format!=='svg') {
+            if (!film) {
+              const dimensions=PlateVideo.outputSize(format,input.width,input.height);
+              film=RodeoEmojiFilm.create({...dimensions,entries:config.printEntries,paper,
+                sourceWidth:input.width,sourceHeight:input.height,signal});
+            }
+            return film.render(data.moves,data.placements);
+          }
+          const {shared,layers}=await sharedPlate(data,input,config,paper,artCache);
           signal.throwIfAborted();
           if (!emoji) {
             shared.querySelector('[data-paper]').setAttribute('fill',paper);
@@ -848,13 +877,18 @@
           }
           return shared;
         },
-        close(){pressWorker.terminate();}
+        close(){pressWorker.terminate();film?.close();}
       };
     }
   });
   PlateEmojiLibrary.browse(entries=>{ cancelExports(); emojiDraft=entries.slice(); renderChoices(); });
   document.body.dataset.pressMode=press;
   el('mark-scale').value=scales[press==='emoji'?'emoji':mode];
+  const movingStudy=new URLSearchParams(location.search).get('study')==='ribbon-current';
+  if (movingStudy) el('population').value='1000';
   renderChoices(); controls();
-  readImage(null);
+  if (movingStudy) {
+    el('sample-source').value='motion';
+    videoPress.loadSample();
+  } else readImage(null);
 })();

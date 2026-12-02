@@ -333,3 +333,16 @@ body[data-press-mode="emoji"] .plate-tuning { grid-template-columns: minmax(0, 1
   .transport input { width: 100%; }
   .replay-gif-actions { grid-column: 1 / -1; }
 }
+
+.video-motion { grid-template-columns: 1fr; margin-bottom: 8px; }
+#video-result a { color: var(--accent); }
+#export-video-mp4 { color: var(--paper); background: var(--accent); border-color: var(--accent); }
+#png-photos { width: min(460px, calc(100vw - 24px)); max-height: 92dvh; overflow: auto; margin: auto; padding: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); }
+#png-photos::backdrop { background: #100e1bd9; }
+#png-photos .dialog-header { flex-wrap: nowrap; }
+#png-photos h2 { font-size: 1.6rem; }
+#png-photo-image { display: block; width: 100%; max-height: 49dvh; object-fit: contain; -webkit-touch-callout: default; }
+#png-photo-hint { font-size: 1rem; line-height: 1.45; margin: 14px 0; }
+.photo-actions { display: flex; gap: 16px; align-items: center; }
+.photo-actions [hidden] { display: none; }
+#video-printed-preview:not([hidden]) { display: block; width: 100%; height: auto; margin: 9px 0; }
