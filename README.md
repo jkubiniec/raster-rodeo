@@ -24,47 +24,37 @@ Raster Rodeo takes that question to the scale of a print. The person at the cont
 
 ## Motion studies
 
-Each film opens here with the whole print, followed by a moving close-up of the emoji. Both fill a single column on a phone. Tap either image to play the full 24 fps film. In the gallery, pause and switch between **Emoji print** and **Source video** to compare the same frame. **Sequence this source** opens the original footage in the studio for your own edition.
+Read each film from top to bottom. **A** shows the source footage. **B** shows the full emoji print, with a square around the region being tracked. **B1** enlarges that exact square from the same frame. The README loops a short excerpt at 12 fps. Tap it to play or scrub the entire film at 24 fps. In the viewer, **Fit all three** shows the whole figure and **Full width** enlarges it. The **Full-size emoji print** link under each film opens the unmarked print.
 
 ### RocHaus Live
 
-[![The performer and microphone in violet on black paper](dist/assets/concert-poster.jpg)](https://jkubiniec.github.io/raster-rodeo/videos.html#concert)
+[![The source performer, the full violet emoji print, and a close-up of the microphone move together.](examples/concert-comparison.webp)](https://jkubiniec.github.io/raster-rodeo/videos.html#concert)
 
-[![Moving detail of the emoji in the singer’s stage-lit silhouette](dist/assets/concert-detail.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#concert)
-
-The close-up follows the microphone across the singer’s cheek. Violet emoji on black paper pick out the changing line of her shoulders. **10,000 agents · 180 frames · 7.5 seconds.** U.S. Marine Corps video by Hannah Kear, filmed at Rookies RocHaus in West Dundee, Illinois. Silent excerpt from 02:12–02:19.5. [Original footage and public-domain credit](https://www.dvidshub.net/video/970774/quantico-marine-rock-band-performs-rookies-rochaus-chicago-marine-week-2025-b-roll) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/concert-print.mp4)
+The 6.1× detail follows the microphone across the singer’s cheek. Violet emoji on black paper pick out the changing line of her shoulders. **10,000 agents · 180 frames · 7.5 seconds.** U.S. Marine Corps video by Hannah Kear, filmed at Rookies RocHaus in West Dundee, Illinois. Silent excerpt from 02:12–02:19.5. [Original footage and public-domain credit](https://www.dvidshub.net/video/970774/quantico-marine-rock-band-performs-rookies-rochaus-chicago-marine-week-2025-b-roll) · [Full-size emoji print](https://jkubiniec.github.io/raster-rodeo/assets/concert-print.mp4)
 
 ### Betsy Ross Dance
 
-[![Little Anita’s full figure on the monochrome stage](dist/assets/dance-poster.jpg)](https://jkubiniec.github.io/raster-rodeo/videos.html#dance)
+[![Little Anita turns in the source and the full emoji print as a close-up follows her skirt.](examples/dance-comparison.webp)](https://jkubiniec.github.io/raster-rodeo/videos.html#dance)
 
-[![Moving detail of the stamps drawing the dancer’s turning costume](dist/assets/dance-detail.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#dance)
-
-Little Anita turns, lifts one knee and opens her skirt against a painted backdrop. The close-up follows the skirt through the turn. **15,000 agents · 192 frames · 8 seconds.** G. W. Bitzer photographed this ballet-influenced variety dance in 1903. The silent crop uses 00:46–00:54 of the Library of Congress viewing copy and keeps the held frames of the archival transfer. [Original film, Library of Congress Paper Print Collection](https://www.loc.gov/item/96520345/) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/dance-print.mp4)
+Little Anita turns, lifts one knee and opens her skirt against a painted backdrop. The 6.1× detail follows the skirt through the turn. **15,000 agents · 192 frames · 8 seconds.** G. W. Bitzer photographed this ballet-influenced variety dance in 1903. The silent crop uses 00:46–00:54 of the Library of Congress viewing copy and keeps the held frames of the archival transfer. [Original film, Library of Congress Paper Print Collection](https://www.loc.gov/item/96520345/) · [Full-size emoji print](https://jkubiniec.github.io/raster-rodeo/assets/dance-print.mp4)
 
 ### Octopus Crawl
 
-[![The reddish octopus moving across a textured sea floor](dist/assets/octopus-poster.jpg)](https://jkubiniec.github.io/raster-rodeo/videos.html#octopus)
+[![The source octopus and the full emoji print move together above a detail of a curled arm.](examples/octopus-comparison.webp)](https://jkubiniec.github.io/raster-rodeo/videos.html#octopus)
 
-[![Faces and flags move along a curled arm where it meets the pale seafloor](dist/assets/octopus-detail.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#octopus)
-
-At a depth of about 530 metres, several arms move in different directions against a mottled seafloor. The close-up follows the curled arm from 3.88 to 5.96 seconds. **15,000 agents · 1920 × 1080 · 144 frames · 6 seconds.** The 960 × 540 source drives a fresh drawing of the emoji at full HD. Silent excerpt from 00:14–00:20. Video courtesy of NOAA Ocean Exploration, Gulf of Mexico 2018. [Original ROV footage](https://oceanexplorer.noaa.gov/multimedia/video-shorts-ex1803-octopus1/) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/octopus-print.mp4)
+At a depth of about 530 metres, several arms move in different directions against a mottled seafloor. The 8× detail shows the outer arm curling against the pale seafloor in the final two seconds. **15,000 agents · 1920 × 1080 · 144 frames · 6 seconds.** The 960 × 540 source drives a fresh drawing of the emoji at full HD. Silent excerpt from 00:14–00:20. Video courtesy of NOAA Ocean Exploration, Gulf of Mexico 2018. [Original ROV footage](https://oceanexplorer.noaa.gov/multimedia/video-shorts-ex1803-octopus1/) · [Full-size emoji print](https://jkubiniec.github.io/raster-rodeo/assets/octopus-print.mp4)
 
 ### Artemis I
 
-[![The Artemis I plume rises in front of the dark launch tower](dist/assets/launch-poster.jpg)](https://jkubiniec.github.io/raster-rodeo/videos.html#launch)
+[![The rocket rises in the source, the full emoji print and a close-up of the glowing plume.](examples/launch-comparison.webp)](https://jkubiniec.github.io/raster-rodeo/videos.html#launch)
 
-[![Moving detail of gold and pale emoji in the rocket plume](dist/assets/launch-detail.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#launch)
-
-The close-up follows the engine plume past the tower as the rocket climbs. **15,000 agents · 168 frames · 7 seconds.** A silent crop of NASA Kennedy Space Center’s slow-motion liftoff footage condenses 00:29–00:50 into seven seconds. [Original NASA footage](https://images.nasa.gov/details/KSC-20221116--MH-FMX-01-0001-Artemis_1_slowmo_liftoff-3314595) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/launch-print.mp4)
+The 7.2× detail follows the engine plume past the tower as the rocket climbs. **15,000 agents · 168 frames · 7 seconds.** A silent crop of NASA Kennedy Space Center’s slow-motion liftoff footage condenses 00:29–00:50 into seven seconds. [Original NASA footage](https://images.nasa.gov/details/KSC-20221116--MH-FMX-01-0001-Artemis_1_slowmo_liftoff-3314595) · [Full-size emoji print](https://jkubiniec.github.io/raster-rodeo/assets/launch-print.mp4)
 
 ### Tidal Orbits
 
-[![Four partly overlapping colored spheres on white paper](dist/assets/tidal-orbits-poster.jpg)](https://jkubiniec.github.io/raster-rodeo/videos.html#tidal-orbits)
+[![Orbiting spheres turn in the source and the full emoji print as a close-up follows a crossing.](examples/tidal-orbits-comparison.webp)](https://jkubiniec.github.io/raster-rodeo/videos.html#tidal-orbits)
 
-[![Moving detail of emoji sliding along the edge of a marbled sphere](dist/assets/tidal-orbits-detail.gif)](https://jkubiniec.github.io/raster-rodeo/videos.html#tidal-orbits)
-
-Four marbled spheres and three satellites turn on separate paths. The close-up follows the blue and red spheres where they cross. Watch the amber sphere disappear behind the others and come back into view. **15,000 agents · 144 frames · 6 seconds.** Original portrait-format animation created for this edition. [Source film](https://jkubiniec.github.io/raster-rodeo/assets/tidal-orbits-source.mp4) · [Finished MP4](https://jkubiniec.github.io/raster-rodeo/assets/tidal-orbits-print.mp4)
+Four marbled spheres and three satellites turn on separate paths. The 7.1× detail follows the blue and red spheres where they cross. Watch the amber sphere disappear behind the others and come back into view. **15,000 agents · 144 frames · 6 seconds.** Original portrait-format animation created for this edition. [Source film](https://jkubiniec.github.io/raster-rodeo/assets/tidal-orbits-source.mp4) · [Full-size emoji print](https://jkubiniec.github.io/raster-rodeo/assets/tidal-orbits-print.mp4)
 
 ## Gallery
 
@@ -122,7 +112,7 @@ Under **More video options → MP4 detail**, **Auto** follows the source size fr
 
 A still match assigns one mark per agent using the color and tone of the source. Choose the full emoji catalog for automatic matching, pick several emoji to give each its own team, or use **Vector screens** to compete with Dot, Hatch, Stair and SVG shapes. **Inspect print** reveals the owner, source color, angle and scale of a mark. Export PNG or SVG for the finished print, or **Save replay GIF** for the auction. PNG and GIF exports render at 2,048 pixels on the long edge.
 
-For video, each agent compares image patches between frames and checks nearby agents before moving, rotating or resizing its stamp. When a subject uncovers the background, agents can fade out and reappear in an empty patch. For black-and-white film, each agent stays close to its starting cell and adjusts to the light passing through it. The full catalog can supply a new shade. Agents on a hand-picked team keep their chosen emoji. In a white-paper test of the concert clip, the previous tracker left 38% of the darker source area blank at the end. The revised tracker left 3%. The black-paper gallery edition lets the singer’s violet silhouette stand out against the unlit stage. Fast hands and archival grain still challenge the tracker. The five examples above are real browser exports. James Kubiniec developed this edition with Codex. GPT-6.2 Astra contributed to the motion tracker and the frame-aligned comparison viewer.
+For video, each agent compares image patches between frames and checks nearby agents before moving, rotating or resizing its stamp. When a subject uncovers the background, agents can fade out and reappear in an empty patch. For black-and-white film, each agent stays close to its starting cell and adjusts to the light passing through it. The full catalog can supply a new shade. Agents on a hand-picked team keep their chosen emoji. In a white-paper test of the concert clip, the previous tracker left 38% of the darker source area blank at the end. The revised tracker left 3%. The black-paper gallery edition lets the singer’s violet silhouette stand out against the unlit stage. Fast hands and archival grain still challenge the tracker. The studio exported all five full emoji films shown above. Each comparison pairs the export with its source and a frame-matched detail. James Kubiniec developed this edition with Codex. GPT-6.2 Astra contributed to the motion tracker and the frame-aligned comparison viewer.
 
 The appearance of U.S. Department of Defense visual information does not imply or constitute DoD endorsement.
 
