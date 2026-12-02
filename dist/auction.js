@@ -125,8 +125,8 @@
     const shapeTeams = options.shapeTeams === true;
     const single = options.singleImpression === true;
     const minimum = shapeTeams ? 1 : 3;
-    if (!Number.isInteger(population) || population < minimum || population > 10000) {
-      throw new RangeError("Population must be a whole number between " + minimum + " and 10,000.");
+    if (!Number.isInteger(population) || population < minimum || population > 15000) {
+      throw new RangeError("Population must be a whole number between " + minimum + " and 15,000.");
     }
     // Three-agent callers keep their original families. A four-way match
     // always puts at least one bidder behind each of the four screens.
@@ -251,7 +251,7 @@
         const bid = Math.min(credits[agent] - unplayed, Math.max(1, Math.round(appetite[agent] * valuation)));
         // Most bids will never enter the top two and need no tiebreak draw.
         if (bid < runnerUpBid) continue;
-        // mix32 is a permutation; even a 10,000-way tie has a unique seeded order.
+        // mix32 is a permutation, so every tied agent has a unique seeded rank.
         const key = mix32(agent ^ tieSalt);
         if (bid > winningBid || (bid === winningBid && key > winningKey)) {
           runnerUp = winner;

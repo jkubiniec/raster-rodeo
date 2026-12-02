@@ -845,7 +845,8 @@
       for (const id of ['shared-print','solo-grid','team-standings']) el(id).replaceChildren();
       if (press!=='emoji') scales[mode]=Number(el('mark-scale').value);
       press='emoji'; el('press-mode').value=press; document.body.dataset.pressMode=press;
-      el('population').value=String(moviePreset.population);
+      const population=el('population');
+      if (Number(population.value)<moviePreset.population) population.value=String(moviePreset.population);
       scales.emoji=moviePreset.scale;
       el('mark-scale').max=300; el('mark-scale').value=moviePreset.scale;
       if (!el('seed').checkValidity() || !Number.isInteger(el('seed').valueAsNumber)) el('seed').value='17';

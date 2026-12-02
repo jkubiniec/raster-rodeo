@@ -73,16 +73,21 @@ test('one team can play even against a mismatched source, and transparent paper 
   assert.ok(full.moves.every(m=>Array.isArray(m.leaders) && !Object.hasOwn(m,'colorPoints')));
 });
 
-test('10,000 selected-team bidders make 50,005,000 bids and retire after their only impression',()=>{
-  const entries=[green,red], result=run(image(),entries,10000);
+test('15,000 selected-team bidders make 112,507,500 bids and retire after their only impression',()=>{
+  const entries=[green,red], population=15000, result=run(image(),entries,population);
   const s=result.summary;
-  assert.equal(s.bids,50005000);assert.equal(s.winningAgents,10000);
-  assert.equal(new Set(result.moves.map(m=>m.agent)).size,10000);
-  assert.equal(new Set(result.moves.map(m=>m.region)).size,10000);
-  assert.equal(result.placements.length,10000);
+  assert.equal(s.bids,112507500);assert.equal(s.winningAgents,population);
+  assert.equal(new Set(result.moves.map(m=>m.agent)).size,population);
+  assert.equal(new Set(result.moves.map(m=>m.region)).size,population);
+  assert.equal(result.placements.length,population);
   let rightTeam=0, interior=0;
   for (const p of result.placements) {
     if (Math.abs(p.x-48)>3) { interior++; if ((p.x<48)===(p.index===1)) rightTeam++; }
   }
   assert.ok(rightTeam/interior>.94);
+});
+
+test('the placement engine and auction reject populations above 15,000',()=>{
+  assert.throws(()=>PlateVectorPress.analyze(image(),15001),/15,000/);
+  assert.throws(()=>PlateAuction.run([],15001,0,{singleImpression:true}),/15,000/);
 });

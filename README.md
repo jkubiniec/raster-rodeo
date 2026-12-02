@@ -1,6 +1,6 @@
 # Raster Rodeo
 
-Raster Rodeo is a browser-based printmaking studio by James Kubiniec. Give it a picture and up to 10,000 agents. Each agent bids for a spot on the page, leaves one mark, and retires. From a distance the marks form a picture. Up close you can inspect the decision behind each one.
+Raster Rodeo is a browser-based printmaking studio by James Kubiniec. Give it a picture and up to 15,000 agents. Each agent bids for a spot on the page, leaves one mark, and retires. From a distance the marks form a picture. Up close you can inspect the decision behind each one.
 
 [Open the studio](https://jkubiniec.github.io/raster-rodeo/) · [Source on GitHub](https://github.com/jkubiniec/raster-rodeo) · [Original edition, v1.0.0](https://github.com/jkubiniec/raster-rodeo/tree/v1.0.0)
 
@@ -34,14 +34,14 @@ A 15-second color ribbon folds and crosses itself. Each of 10,000 agents carries
 
 ## Make a print or a clip
 
-1. Open the studio and choose *Folded spectrum*, *Undulant* or an image from your device. The emoji press starts with 10,000 agents at 285% scale. You can change the count, scale and seed for a still.
+1. Open the studio and choose *Folded spectrum*, *Undulant* or an image from your device. The emoji press starts with 10,000 agents at 285% scale. For a denser still, choose **15,000** under **Agents**, then **Run new match**. You can also change the scale and seed.
 2. In **Emoji raster**, run the full catalog for automatic color matching. To give each team a specific mark, use **Pick emoji teams**, select two or more, then **Run team match**. One pick makes a solo proof. **Vector screens** lets you use Dot, Hatch, Stair, the built-in shapes or your own SVG mark.
 3. Run the match and scrub through its turns. In **Inspect print**, select a mark to see which agent won. For emoji, the inspector also shows the source color, rotation and scale. Choose **Export PNG** for a finished image, **Export SVG** to edit the placements, or **Save replay GIF** to watch the sheet fill up from the first turn. All three include the whole match even if replay is paused.
 4. On an iPhone, **Export PNG** opens **Save to Photos**. Tap **Share PNG**, then **Save Image** in the iOS share sheet. If file sharing is unavailable, touch and hold the full-resolution preview and choose **Save to Photos** or **Save Image**. **Save to Files** is also available.
 
 ### Print a moving image
 
-Choose **Import video** to print a clip from your device, or open the [moving ribbon study](https://jkubiniec.github.io/raster-rodeo/?study=ribbon-current). Import starts a silent MP4 of the entire clip at 960 pixels on the long edge. The studio follows the source frame rate up to 24 fps, including 23.976 fps. A 24 fps clip gets one tracking update and one printed frame per source frame. When the source rate is unavailable, the studio uses 24 fps. Each import sets the press to 10,000 emoji agents and 285% scale and uses your selected emoji teams, or the full catalog if you haven’t picked any. Keep the studio open while it renders. The preview shows the frames as they are printed.
+Choose **Import video** to print a clip from your device, or open the [moving ribbon study](https://jkubiniec.github.io/raster-rodeo/?study=ribbon-current). Import starts a silent MP4 of the entire clip at 960 pixels on the long edge. The studio follows the source frame rate up to 24 fps, including 23.976 fps. A 24 fps clip gets one tracking update and one printed frame per source frame. When the source rate is unavailable, the studio uses 24 fps. Video imports use 10,000 emoji agents at 285% scale by default. To print all frames with 15,000 agents, choose **15,000** under **Agents** before importing. The press uses your selected emoji teams, or the full catalog if you haven’t picked any. Keep the studio open while it renders. The preview shows the frames as they are printed.
 
 In **Track emoji together**, the first printable frame assigns each agent a glyph. On the next frame, the tracker compares local color and texture with the preceding frame. Each agent starts with its last position, size and angle. Nearby agents with compatible motion share their estimates, so a group can spread as the image zooms in or turn together as the camera rotates. On a band of color that folds or stretches, crowded agents can move toward nearby open space in the same pigment. An occluded mark keeps its original owner and glyph. Fast cuts and featureless areas can still make a match ambiguous.
 
