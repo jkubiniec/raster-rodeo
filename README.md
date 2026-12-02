@@ -1,8 +1,16 @@
 # Raster Rodeo
 
+**[iPhone demo — import, sequence and share a video](https://jkubiniec.github.io/raster-rodeo/#movie-stage)**
+
+**[Browser demo — open the full print studio](https://jkubiniec.github.io/raster-rodeo/)**
+
+[![The original finished portrait, printed with 10,000 overlapping emoji on white paper.](examples/10000-agent-emoji-print.png)](examples/10000-agent-emoji-print.png)
+
+*Portrait in 10,000 emoji. [Watch it build and see the detail.](#a-portrait-in-10000-emoji)*
+
 **An emoji print studio by James Kubiniec.** Give an image to 10,000 emoji agents and each wins a place to print. Give them a film and they carry their marks into the next frame. Choose up to 25,000 agents for a denser print. The work happens in your browser.
 
-[Watch the HD octopus study](https://jkubiniec.github.io/raster-rodeo/videos.html#octopus) · [Open the iPhone video sequencer](https://jkubiniec.github.io/raster-rodeo/#movie-stage) · [Watch the full video gallery](https://jkubiniec.github.io/raster-rodeo/videos.html) · [See the original edition](https://github.com/jkubiniec/raster-rodeo/tree/v1.0.0)
+[Watch the five films](https://jkubiniec.github.io/raster-rodeo/videos.html) · [Open the HD octopus print](https://jkubiniec.github.io/raster-rodeo/assets/octopus-print.mp4) · [See the original edition](https://github.com/jkubiniec/raster-rodeo/tree/v1.0.0)
 
 ## Motion studies
 
