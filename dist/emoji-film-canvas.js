@@ -62,8 +62,11 @@
       // Native glyph artwork contains 128 pixels. Vectors can be rasterized at
       // higher resolution when a small population prints a handful of large marks.
       const ceiling=entry.apple ? 128 : 1024;
-      let pixels=32;
-      while (pixels<ceiling && pixels<size*2) pixels*=2;
+      // Pre-filter bitmaps near their projected size to retain fine ink tones.
+      // Vector contours benefit from extra samples before a rotated draw.
+      const target=entry.apple ? size*.75 : size*2;
+      let pixels=entry.apple ? 8 : 32;
+      while (pixels<ceiling && pixels<target) pixels*=2;
       return pixels;
     }
     async function load(index,size,markup) {
