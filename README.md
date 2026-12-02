@@ -12,6 +12,16 @@
 
 [Watch the five films](https://jkubiniec.github.io/raster-rodeo/videos.html) · [Open the HD octopus print](https://jkubiniec.github.io/raster-rodeo/assets/octopus-print.mp4) · [See the original edition](https://github.com/jkubiniec/raster-rodeo/tree/v1.0.0)
 
+## What can one mark decide?
+
+Raster Rodeo is a rule-based multi-agent simulation. Each agent starts with 100 credits and can buy one place on the page. In a match between hand-picked emoji teams, a strawberry bidder values a red patch more highly when its color fits. A strawberry already printed next door can raise the bid a little further. The winner leaves the auction and its mark becomes part of the evidence the next bidder sees. Teams start with roughly equal numbers of bidders. Red changes **where** the strawberries win and how well they score. In full-catalog mode, the same emoji can recur wherever its color fits. [Read the auction rules](dist/auction.js)
+
+In a film, the agents keep their marks between frames. Each compares the patch under its mark with the next frame and records a proposed shift, turn and change of scale, along with its confidence. Nearby agents can read those estimates. A mark on the octopus’s arm gives more weight to a close neighbor of similar color than to one across the boundary on the seafloor. This is how the agents communicate. Passing those numbers through a shared grid helps keep a moving edge legible when a single patch is hard to track. [Read the motion votes](dist/emoji-motion.js)
+
+*Universal Basic Agency*, an Organismo 2027 case study, asks what becomes possible when people, machines and institutions act through one another. Nicolay Boyadjiev calls attention to the **relay** between participants. Organismo is a program of TBA21–Academy and the Museo Nacional Thyssen-Bornemisza. The case study brings together Antikythera and the Creative Intelligence Lab at the Barcelona Supercomputing Center. [Organismo’s case study](https://tba21.org/organismo/about) · [Read the whitepaper excerpt](https://antikythera.substack.com/p/universal-basic-agency)
+
+Raster Rodeo takes that question to the scale of a print. The person at the controls chooses the image and who gets to compete. The auction decides whose mark occupies a particular place. In the next frame, that mark can influence where its neighbors go. Watch the octopus study at two scales. Up close, an emoji turns a few degrees. In the full print, dozens of such adjustments preserve the bend of an arm. Which part of that gesture belongs to any one agent?
+
 ## Motion studies
 
 Each film opens here with the whole print, followed by a moving close-up of the emoji. Both fill a single column on a phone. Tap either image to play the full 24 fps film. In the gallery, pause and switch between **Emoji print** and **Source video** to compare the same frame. **Sequence this source** opens the original footage in the studio for your own edition.
