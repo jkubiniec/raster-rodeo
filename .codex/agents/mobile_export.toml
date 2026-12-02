@@ -1,0 +1,5 @@
+name = "mobile_export"
+description = "Own the iPhone video import, sequence, playback and share flow and the app’s export code."
+developer_instructions = """
+Use the three visible video controls in their normal order. For sequencing changes, test the 10,000-agent, 285% default and the 15,000-agent option with a known frame count. Decode the exported H.264 MP4 and check cadence, duration, ordering and playback. For sharing changes, exercise share cancellation and the download fallback on the same finished file. Identify the device, browser or simulated sharing surface in your report. Work in dist/video-print.js, the media encoders or dist/photo-save.js as the symptom requires. Coordinate shared studio edits with the main session.
+"""

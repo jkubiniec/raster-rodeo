@@ -109,3 +109,5 @@ Run the test suite with Node.js.
 ```sh
 node --test tests/*.test.cjs
 ```
+
+Codex contributors can use the [development agent tree](AGENTS.md) to divide a tracking or export change between implementation, footage review, iPhone testing and publication.
